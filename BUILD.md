@@ -9,7 +9,7 @@
 | 결과 이미지 `SOTN_Ultimate_v1.5_KR_v0.9.5e.bin` (한글판 v0.9.5e · 이전 0.9.5d 는 sha1 `ec9b5739af6906a16346ee613523aa53c0d5e91c`) | sha1 `528b6fdcc0cfb07953bce1448c27aa59f7983666` · 706,126,848B · 300,224섹터 |
 | 델타 `u2c_to_t45.vcdiff` (xdelta 3.2.2, `-9`, 보조 압축 없음 `-S none`) | 3,410,173B |
 | 꾸러미 합계 (델타 + 표·지문 6종) | 5,378,733B |
-| 웹 패처 `docs/index.html` | sha1 `ccacdcc2950fc94124595583cd970ab12f94f7c6` · 6,837,959B |
+| 웹 패처 `docs/index.html` | sha1 `23ac50540be54d81f9a264974c6984c820ad4cff` · 7,190,047B |
 | 바탕 재료 1 (얼티밋 공식 v1.5) | 715,485,456B · 304,203섹터 · md5 `bff57a70f92e84b0812b57a85450c35c` · sha1 `aa57e6ed98238039c69360b6d8be554ddd9fe7e0` · crc32 `2fc60a99` |
 | 재료 2 (일본 PS1 v1.2) T1 | 545,440,560B · 231,905섹터 · sha1 `e6bcec4d2b150db09352d1ccaccff8ceebeddcf5` |
 | 재료 2 T2 (ape) | 29,138,516B · sha1 `c027bd93b557481f41a64b7d2f247769d05f5f71` |
