@@ -39,6 +39,7 @@ static const s8 g_OlOff[FLD_OLMAX][2] = {{1, 1}};
 #define SUB_COLMAX 23 // cells per row in VRAM (46 half-words from x 18 to 63)
 #define SUB_PLATE 0x801F2000
 #define SPU_SLOT ((volatile u32*)0x8003C7DC) /* g_api.PlaySfx */
+extern void PlaySfx(s32 sfxId); // the DRA's own function (the slot's original value; resolved against the built DRA by build_newarea.sh)
 extern s32 VSync(s32 mode);
 
 static s32 g_SubPrim = -1; // the first sprite (shadows first when SUB_SHADOW, then the text); -1: none
@@ -788,6 +789,10 @@ void SubFollow(void) {
     if (*SPU_SLOT != (u32)SpuSfxHook) { // (the table is rebuilt at stage loads)
         g_SpuOrig = *SPU_SLOT;
         *SPU_SLOT = (u32)SpuSfxHook;
+    } else if (g_SpuOrig < 0x80000000) {
+        // 3972: death -> title -> load again loads this area anew (g_SpuOrig back at its start value 1) but the game's table (g_api) keeps our hook:
+        // the hook called address 1 at the first sound of the next stage and the game froze. The original is the DRA's PlaySfx.
+        g_SpuOrig = (u32)PlaySfx;
     }
 #ifdef SUB_DEBUG
     if (g_SubDbg > 1) {
