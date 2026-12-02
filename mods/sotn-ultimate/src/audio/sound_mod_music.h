@@ -44,7 +44,7 @@ static s32 ModXaIndex(const u8* bits, s32 k) {
 static const XaMusicConfig* ModXaConfig(s32 i) {
     const XaMusicConfig* c;
     XaMusicConfig* r;
-    s32 k, n, len;
+    s32 k, n, len, jpx;
     u32 e;
 
     c = i >= MOD_XA_RETAIL_CONFIGS
@@ -56,13 +56,24 @@ static const XaMusicConfig* ModXaConfig(s32 i) {
     // the PS1's. PSP dub = both dub bits clear (MOD_PSP_DUB_ON() &&
     // !MOD_JP_DUB_ON(), in one test: DRA has no room for the two)
     if (i == MU_NOCTURNE - 0x300 &&
-        !(MOD_STATUS_FLAGS & (MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB))) {
+        !(MOD_STATUS_FLAGS & (MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB)) && !MOD_JP_DUB_ON()) {
         return &g_ModXaMusicConfigs[MU_MOD_NOCTURNE_EN - 0x300 -
                                     MOD_XA_RETAIL_CONFIGS];
     }
 #endif
     k = i - (MOD_PSP_XA_FIRST - 0x300);
-    if (MOD_JP_DUB_ON() && g_ModDub.jp.magic == MOD_JP_MAGIC) {
+    // 4011: no English voice anywhere: with the PS1 dub too, the JP version of the lines that have no PS1 recording (the new configs: the Game Over
+    // taunts, "Did you not?") and of the PSP Maria boss's three lines (0x3C1-0x3C3, played in the PSP's English before)
+    jpx = MOD_JP_DUB_ON();
+#ifdef MOD_VO_DID_YOU_NOT
+    if ((u32)(i - (MOD_VO_DID_YOU_NOT - 0x300)) < LEN(g_ModJpXaExtra)) {
+        jpx = 1;
+    }
+#endif
+    if ((MOD_STATUS_FLAGS & MOD_FLAG_MARIA_BOSS_PSP) && i >= 0x3C1 - 0x300 && i <= 0x3C3 - 0x300) {
+        jpx = 1;
+    }
+    if (jpx && g_ModDub.jp.magic == MOD_JP_MAGIC) {
         e = 0;
 #ifdef MOD_VO_DID_YOU_NOT
         // the new configs (psp_dub.py EXTRA, from MOD_VO_DID_YOU_NOT)

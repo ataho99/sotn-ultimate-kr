@@ -220,6 +220,8 @@ void func_us_801A1150(Entity* self) {
 INCLUDE_ASM("boss/rbo6/nonmatchings/unk_1D690", func_us_801A11DC);
 
 void func_us_801A1B38(Entity* self) {
+    extern u16 D_us_80180540;
+    extern u8 D_us_801807EC;
     Entity* real;
 
     if (*(s32*)0x801806E4 & 1) {
@@ -228,11 +230,11 @@ void func_us_801A1B38(Entity* self) {
     }
 
     if (!self->step) {
-        InitializeEntity((u16*)((u32)func_us_801A1B38 - 0x215F8));
+        InitializeEntity(&D_us_80180540);
         self->blendMode = BLEND_ADD | BLEND_TRANSP;
     }
 
-    AnimateEntity((u8*)((u32)func_us_801A1B38 - 0x2134C), self);
+    AnimateEntity(&D_us_801807EC, self);
 
     real = self->ext.succubus.real;
     self->posX.i.hi = real->posX.i.hi;

@@ -80,7 +80,7 @@ void R1Tick(ModEasyState* st) {
     st->eat &= pr;
     add = 0;
     b = g_Settings.buttonMask[2]; // cross
-    if (r1 && (g_Player.status & 5) && (p->tapped & b)) { // the form's own special on ONE key
+    if (r1 && (g_Player.status & 5) && (p->tapped & b) && !(st->eat & b)) { // the form's own special on ONE key (4011: once per press: the rewritten pad below leaves the cross out of `previous`, so a held cross is "tapped" again every frame and the bat dash fired (and paid MP) over and over)
         st->eat |= b;
         if (g_Player.status & 4) {
             g_ButtonCombo[1].buttonsCorrect = 0xFF; // wolf charge: COMBO_QCF complete

@@ -317,9 +317,9 @@ typedef struct {
 // the voices (sound.c ModXaConfig), the grunts and the banks whose clips
 // differ (BIN/JP_SD.BIN, src/dra/cd.c) check MOD_JP_DUB_ON() first
 #define MOD_FLAG_JP_DUB 0x20
-#define MOD_JP_DUB_ON()                                                        \
-    ((MOD_STATUS_FLAGS & (MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB)) ==              \
-     MOD_FLAG_JP_DUB)
+// 4011: the PSP dub is the Japanese one too (the PSP's Japanese pack; the Saturn's takes are the same recordings), so every Japanese path serves PSP + JP;
+// only the PS1 dub keeps the retail voices
+#define MOD_JP_DUB_ON() (!(MOD_STATUS_FLAGS & MOD_FLAG_PS1_DUB))
 // Player Select "Balance" row (every character): bit set = the PS1 balance,
 // clear = the Saturn's, so new games and retail / older mod saves (0) get the
 // Saturn's. The DRA tables hold the PS1 values; src/dra/game_handlers.c

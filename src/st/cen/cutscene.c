@@ -10,6 +10,15 @@
 #endif
 #include "cen.h"
 #include "mod_psp_script.h" // the PSP dub toggle's script copies
+// 4011: the portrait prim index. The shared prim setup (src/st/set_cutscene_script.h) puts the portrait GT4 at
+// prim[5] for every build but PSP/HD, followed by the dialogue box G4 and the name tile. CS_LINE_MAX is 3 on MOD_KO
+// (16 px lines), so CS_LINE_MAX + 1 = 4 pointed at a text SPRT: no portrait, and the box/name prims one step off
+// (no box background).
+#if defined(VERSION_PSP) || defined(VERSION_HD)
+#define CS_PORTRAIT_PRIM (CS_LINE_MAX + 1)
+#else
+#define CS_PORTRAIT_PRIM 5
+#endif
 #include "../pfn_entity_update.h"
 #include <cutscene.h>
 
@@ -244,7 +253,7 @@ void EntityCutscene(Entity* self) {
                     // fake reuse of i?
                     i = *g_Dialogue.scriptCur++;
                     nextChar2 = *g_Dialogue.scriptCur++;
-                    prim = g_Dialogue.prim[CS_LINE_MAX + 1];
+                    prim = g_Dialogue.prim[CS_PORTRAIT_PRIM];
                     uCoord = D_801805D8[nextChar2 & 1];
                     vCoord = D_801805DC[nextChar2 & 1];
                     prim->clut = D_801805E0[i];
@@ -293,7 +302,7 @@ void EntityCutscene(Entity* self) {
                     }
                     g_Dialogue.startX = *g_Dialogue.scriptCur++;
                     g_Dialogue.startY = *g_Dialogue.scriptCur++;
-                    prim = g_Dialogue.prim[CS_LINE_MAX + 1];
+                    prim = g_Dialogue.prim[CS_PORTRAIT_PRIM];
                     prim = prim->next;
                     prim->y0 = prim->y1 = g_Dialogue.startY;
                     prim->y2 = prim->y3 = g_Dialogue.startY + 0x48;
@@ -562,7 +571,7 @@ void EntityCutscene(Entity* self) {
 #ifdef VERSION_HD
             vCoord = (g_Dialogue.nextCharY * 0x10) + 0x180;
 #endif
-            prim = g_Dialogue.prim[CS_LINE_MAX + 1];
+            prim = g_Dialogue.prim[CS_PORTRAIT_PRIM];
             prim->x0 = prim->x2 -= 4;
             prim->x1 = prim->x3 += 4;
             prim->y0 = prim->y1 -= 6;
@@ -577,7 +586,7 @@ void EntityCutscene(Entity* self) {
             }
             break;
         case 4:
-            prim = g_Dialogue.prim[CS_LINE_MAX + 1];
+            prim = g_Dialogue.prim[CS_PORTRAIT_PRIM];
             prim->x0 = prim->x2 += 4;
             prim->x1 = prim->x3 -= 4;
             prim->y0 = prim->y1 += 6;
@@ -631,7 +640,7 @@ void EntityCutscene(Entity* self) {
                 if (uCoord == 0) {
                     g_api.FreePrimitives(g_Dialogue.primIndex[0]);
                     g_Dialogue.primIndex[0] = -1;
-                    prim = g_Dialogue.prim[CS_LINE_MAX + 1];
+                    prim = g_Dialogue.prim[CS_PORTRAIT_PRIM];
                     prim = prim->next;
                     prim->drawMode = DRAW_TPAGE | DRAW_TRANSP;
                     prim = prim->next;
@@ -642,7 +651,7 @@ void EntityCutscene(Entity* self) {
                 break;
             case 2:
                 uCoord = 0;
-                prim = g_Dialogue.prim[CS_LINE_MAX + 1];
+                prim = g_Dialogue.prim[CS_PORTRAIT_PRIM];
                 prim = prim->next;
                 if (prim->r0 < 0x10) {
                     prim->r0 = prim->r1 = prim->r2 = prim->r3 = 0;
@@ -670,7 +679,7 @@ void EntityCutscene(Entity* self) {
             }
             break;
         case 6:
-            prim = g_Dialogue.prim[CS_LINE_MAX + 1];
+            prim = g_Dialogue.prim[CS_PORTRAIT_PRIM];
             prim = prim->next;
             g_Dialogue.portraitAnimTimer--;
             if (g_Dialogue.portraitAnimTimer >= 0xC) {

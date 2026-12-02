@@ -35,7 +35,7 @@ void ModCharSdLocs(void) {
         // (BIN/MARIA_SD_PS1.BIN: a copy of the PSP one, as her select panel
         // has no PS1 dub), else the PSP English lines
         // (BIN/MARIA_SD_PSP.BIN); all the same layout
-        sdOff = (MOD_JP_DUB_ON() || !OFF_BIN_MARIA_SD_PSP ? OFF_BIN_MARIA_SD
+        sdOff = (MOD_JP_DUB_ON() || !MOD_PSP_DUB_ON() || !OFF_BIN_MARIA_SD_PSP ? OFF_BIN_MARIA_SD
                  : !MOD_PSP_DUB_ON() && OFF_BIN_MARIA_SD_PS1
                      ? OFF_BIN_MARIA_SD_PS1
                      : OFF_BIN_MARIA_SD_PSP) -
@@ -47,7 +47,7 @@ void ModCharSdLocs(void) {
         // Saturn Maria's in MARIA_SD_PS1.BIN (a copy of MARIA2_SD.BIN;
         // build_disc.sh)
         if (MOD_MARIA_PSP()) {
-            sdOff = (MOD_JP_DUB_ON() && OFF_BIN_JP_SD
+            sdOff = ((MOD_JP_DUB_ON() || !MOD_PSP_DUB_ON()) && OFF_BIN_JP_SD
                          ? OFF_BIN_JP_SD + MOD_JP_SD_MAR2
                      : !MOD_PSP_DUB_ON() && OFF_BIN_MARIA_SD_PS1
                          ? OFF_BIN_MARIA_SD_PS1 + MOD_MAR_SD_SECTORS

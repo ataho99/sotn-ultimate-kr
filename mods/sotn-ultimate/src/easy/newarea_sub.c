@@ -501,7 +501,7 @@ static void SongTick(void) {
     if (id != g_SongXa) {
         g_SongXa = id;
         g_SongCur = -1;
-        g_SongTrk = id == 0x3F ? ((MOD_STATUS_FLAGS & (MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB)) ? 0 : 1) : (id == 0x3C ? 2 : -1);
+        g_SongTrk = id == 0x3F ? (((MOD_STATUS_FLAGS & (MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB)) || MOD_JP_DUB_ON()) ? 0 : 1) : (id == 0x3C ? 2 : -1);
         g_SongV0 = VSync(-1);
         if (g_SongShown >= 0) {
             g_SongShown = -1;
@@ -777,6 +777,11 @@ void SubCmd(s32 cmd, s32 id) {
 s32 SpuSfxHook(s32 id) {
     if (id >= 0x885 && id <= 0x8B8) {
         SubShow(id);
+    }
+    // 4012: a stage change loads this area anew (g_SpuOrig back at 1) while the game's table keeps this hook; the first sound before SubFollow's next
+    // frame called address 1 and the game froze (the true ending's Richter / Maria scene). The original is the DRA's PlaySfx.
+    if (g_SpuOrig < 0x80000000) {
+        g_SpuOrig = (u32)PlaySfx;
     }
     return ((s32(*)(s32))g_SpuOrig)(id);
 }

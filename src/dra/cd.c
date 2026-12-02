@@ -860,6 +860,12 @@ void UpdateCd(void) {
                     (MOD_STATUS_FLAGS & MOD_FLAG_MARIA_BOSS_PSP ? 0x60000
                                                                 : 0x7C800) /
                         0x800;
+#if OFF_BIN_JP_SD != 0
+                // 4011: no English clips anywhere: the PSP boss with the PS1 dub takes her Japanese clips too (same slots)
+                if (MOD_STATUS_FLAGS & MOD_FLAG_MARIA_BOSS_PSP) {
+                    g_LbaStageVh.loc = OFF_BIN_JP_SD + MOD_JP_SD_CENP;
+                }
+#endif
             }
             // the PSP boss Maria with the PSP dub: CEN's bank with her PSP
             // English clips (mods/sotn-ultimate/tools/gen_cenp_sounds.py),
