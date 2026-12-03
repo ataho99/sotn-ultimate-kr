@@ -160,6 +160,23 @@ bool func_8010FDF8(s32 branchFlags) {
         }
 
         if (branchFlags & 0x40000 && PLAYER.ext.player.anim != 0xDB) {
+#if defined(MOD_GODSPEED)
+            // SOTN Ultimate: UP held + the back dash button (TRIANGLE) = the
+            // gravity (high) jump, same checks as CheckGravityBootsInput
+            // (704D0.c) but also from a stand or a walk. The DOWN, UP, CROSS
+            // combo stays as it is.
+            if ((g_Player.padPressed & PAD_UP) &&
+                (g_Player.padTapped & PAD_TRIANGLE) &&
+                IsRelicActive(RELIC_GRAVITY_BOOTS) &&
+                !(g_Player.unk46 & 0x8000) && !g_Player.unk72 &&
+                (PLAYER.step == Player_Stand || PLAYER.step == Player_Walk ||
+                 PLAYER.step == Player_Crouch) &&
+                HandleGravityBootsMP(REDUCE) >= 0) {
+                DoGravityJump();
+                g_ButtonCombo[COMBO_GRAVITY_BOOTS].buttonsCorrect = 0;
+                return 1;
+            }
+#endif
             if (g_Player.unk46 & 0x7FFF) {
                 if (g_Player.padPressed & PAD_TRIANGLE) {
                     func_8010FD88();

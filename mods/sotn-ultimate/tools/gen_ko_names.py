@@ -164,6 +164,10 @@ def bake_enemies(tbl):
                 grow += al4(len(kb) + 1) - al4(slot + 1)
                 stats["longer"] += 1
             lines[li] = '%s{"%s"%s' % (m.group(1), E.esc(kb), m.group(4))
+            if src == "enemydefs.h" and idx == 0x164:
+                # SOTN Ultimate KR: Death's first form HP 888 -> 4444 (the reward field keeps 4444)
+                assert lines[li].count(", 888, ") == 1, lines[li][:80]
+                lines[li] = lines[li].replace(", 888, ", ", 4444, ")
             review.append((src, idx, en, k, how))
         hdr = "// gen_ko_names.py: KO names (do not edit; source %s + v14 translation table)" % src
         io.open(os.path.join(GEN, dst), "w", encoding="latin-1", newline="").write(
