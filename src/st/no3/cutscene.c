@@ -114,10 +114,10 @@ static s32 g_IsCutsceneDone;
 #ifdef VERSION_US
 static const char* actor_names[] = {_S("ALUCARD"), _S("DEATH")};
 #ifdef MOD_KO
-static const u8 ko_name_0[] = {0xF0, 0x6F, 0xF2, 0x06, 0xF0, 0xB2};
+static const u8 ko_name_0[] = {0xF0, 0x6F, 0xF1, 0x67, 0xF2, 0x06, 0xF0, 0xB2};
 static const u8 ko_name_1[] = {0xF1, 0x3F, 0xF0, 0x68};
 static const u8* const actor_names_ko[] = {ko_name_0, ko_name_1};
-static const u8 actor_names_ko_len[] = {6, 4};
+static const u8 actor_names_ko_len[] = {8, 4};
 #endif
 #else
 static wchar_t actor_names[] = {

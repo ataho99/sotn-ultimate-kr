@@ -23,10 +23,10 @@ static s16 D_us_801819D0[] = {
     0x0035, 0x0008, 0x000E, 0x004D, 0x0011, 0x0034, 0x0041, 0x0029, 0x0048};
 static const char* actor_names[] = {_S("ALUCARD"), _S("MASTER LIBRARIAN")};
 #ifdef MOD_KO
-static const u8 ko_name_0[] = {0xF0, 0x6F, 0xF2, 0x06, 0xF0, 0xB2};
+static const u8 ko_name_0[] = {0xF0, 0x6F, 0xF1, 0x67, 0xF2, 0x06, 0xF0, 0xB2};
 static const u8 ko_name_1[] = {0xF1, 0x41, 0xF1, 0x61, 0xF1, 0x00, 0xF0, 0x80};
 static const u8* const actor_names_ko[] = {ko_name_0, ko_name_1};
-static const u8 actor_names_ko_len[] = {6, 8};
+static const u8 actor_names_ko_len[] = {8, 8};
 #endif
 
 STATIC_PAD_BSS(0xC00);

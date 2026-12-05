@@ -359,6 +359,8 @@ def splice_rows(label, rows, start0, size0, entries, prefixes, tsv, mp, optional
     # box-terminating op (NEXT_DIALOG / CLOSE_DIALOG / END_CUTSCENE --
     # the next voice box starts without a LINE_BREAK)
     BOX_END = ("LINE_BREAK", "NEXT_DIALOG", "CLOSE_DIALOG", "END_CUTSCENE")
+    if "BO6.BIN" in label:  # the two Alucard variants are split by a goto
+        BOX_END += ("SCRIPT_UNKNOWN_15",)
     slots = []
     slot_end = []
     cur_slot = []

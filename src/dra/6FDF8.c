@@ -7,6 +7,20 @@ bool func_8010FDF8(s32 branchFlags) {
     s32 SFX_arg;
     s32 YAccel;
 
+#if defined(MOD_GODSPEED)
+    // SOTN Ultimate: UP held + the back dash button (TRIANGLE) in the air =
+    // the gravity (high) jump, at any point of a jump or a fall. The stand /
+    // walk / crouch case is in the 0x40000 branch below (the jump and fall
+    // steps never pass that bit).
+    if ((PLAYER.step == Player_Jump || PLAYER.step == Player_Fall) &&
+        (g_Player.padPressed & PAD_UP) && (g_Player.padTapped & PAD_TRIANGLE) &&
+        IsRelicActive(RELIC_GRAVITY_BOOTS) && !(g_Player.unk46 & 0x8000) &&
+        !g_Player.unk72 && HandleGravityBootsMP(REDUCE) >= 0) {
+        DoGravityJump();
+        g_ButtonCombo[COMBO_GRAVITY_BOOTS].buttonsCorrect = 0;
+        return 1;
+    }
+#endif
     if (branchFlags & 8 && g_Player.unk46 == 0) {
         CheckMoveDirection();
     }

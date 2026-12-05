@@ -256,6 +256,10 @@ make build_assets >/dev/null
 # psp_script.py plans the PSP copies (and the voice ids with no PSP version,
 # which the dub leaves alone: hence dub, script, dub) and writes the
 # overlays' mod_psp_script.h; --apply fills the copies further down
+# 127: the KO prologue scroll blob (src/st/st0/prologue_scroll_ko.h) is generated from
+# ko_data/번역/프롤로그스크롤_JP계열.tsv; run it every build (trial 124 fixed the table but the
+# committed header kept the old name on screen)
+python3 mods/sotn-ultimate/tools/gen_ko_scroll.py || { echo "ABORT: gen_ko_scroll failed"; exit 3; }
 MOD_PSP_DUB=${MOD_PSP_DUB:-1}
 DUB_FLAGS=""
 if [ "$MOD_PSP_DUB" = 1 ]; then

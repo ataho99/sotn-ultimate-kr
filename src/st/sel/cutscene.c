@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-#define KO_NAME_FIXED 1 /* stsel: 8 B margin, no bytes for the advance table lookup */
 #ifdef MOD_KO
 #define KO_DLG16 1 /* Korean dialogue renderer here: 16 px line buffers (src/st/ko_font_params.h) */
 #endif
@@ -33,11 +32,11 @@ static u16 D_80180840[] = {
 
 static const char* actor_names[] = {_S("ALUCARD"), _S("MARIA"), _S("RICHTER")};
 #ifdef MOD_KO
-static const u8 ko_name_0[] = {0xF0, 0x6F, 0xF2, 0x06, 0xF0, 0xB2};
+static const u8 ko_name_0[] = {0xF0, 0x6F, 0xF1, 0x67, 0xF2, 0x06, 0xF0, 0xB2};
 static const u8 ko_name_1[] = {0xF0, 0x52, 0xF0, 0x50, 0xF0, 0x6C};
 static const u8 ko_name_2[] = {0xF0, 0x50, 0xF2, 0x4E, 0xF2, 0x1E};
 static const u8* const actor_names_ko[] = {ko_name_0, ko_name_1, ko_name_2};
-static const u8 actor_names_ko_len[] = {6, 6, 6};
+static const u8 actor_names_ko_len[] = {8, 6, 6};
 #endif
 
 #include "../cutscene_unk1.h"

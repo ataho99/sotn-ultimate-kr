@@ -190,11 +190,11 @@ static bool dialogue_started;
 // and also the data.
 static const char* actor_names[] = {_S("ALUCARD"), _S("LISA"), _S("SUCCUBUS")}; // upper case like the other stage overlays (#3778)
 #ifdef MOD_KO
-static const u8 ko_name_0[] = {0xF0, 0x6F, 0xF2, 0x06, 0xF0, 0xB2};
+static const u8 ko_name_0[] = {0xF0, 0x6F, 0xF1, 0x67, 0xF2, 0x06, 0xF0, 0xB2};
 static const u8 ko_name_1[] = {0xF0, 0x50, 0xF0, 0xAB};
 static const u8 ko_name_2[] = {0xF0, 0x61, 0xF0, 0x8B, 0xF1, 0x8E, 0xF0, 0x68};
 static const u8* const actor_names_ko[] = {ko_name_0, ko_name_1, ko_name_2};
-static const u8 actor_names_ko_len[] = {6, 4, 8};
+static const u8 actor_names_ko_len[] = {8, 4, 8};
 #endif
 
 // bss
