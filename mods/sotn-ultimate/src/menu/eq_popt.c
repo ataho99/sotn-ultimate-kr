@@ -19,11 +19,12 @@ void KO_PopupText(u8* str, u8 leftAlign) {
     u16 xPos;
     s16 xPos2;
     s32 a;
-    s32 kN = 6; /* glyph slots from x 18 / u 72 (clear of Maria's slot x 0..17, CEN); u8 u0 -> max 15 Hangul (kN 6..20) */
-    s32 kPage = 0x10;
+    /* glyph cells at VRAM x = n * 3 (n 257..271 -> x 771..815), y 480, texture page 0x1C; u = (u8)(n * 12), v = 224.
+     * One blank band of the common graphics sheet, the same in every stage. Not below x 128..256 (off-screen enemy
+     * and boss effects clear it: Fire Demon, Malachi, Cerberos...), not page 0x1D (castle map bitmap), above the
+     * dialogue glyph band (y 496, ko_blob.c) and the Cross crash palette rows (y 504, 508) */
+    s32 kN = 257;
 
-    /* BO7 (Cerberos) clears VRAM x < 127, y 256..510 every frame for its off-screen effect: there the cells go to
-     * the page at x 192 (KO_PopGlyph x = n * 3, so n + 64; u = (u8)(n * 12) is unchanged). 0x800974A0 = g_StageId */
     chIdx = toPrint;
     xPos = textWidth = 0;
     for (i = 0; i < 64; i++) {
@@ -124,20 +125,16 @@ void KO_PopupText(u8* str, u8 leftAlign) {
     prim->drawMode = DRAW_DEFAULT;
     prim = prim->next;
 
-    if (*(s32*)0x800974A0 == STAGE_BO7) {
-        kN = 6 + 64;
-        kPage = 0x13;
-    }
     xPos2 = xPos + 0x10;
     chIdx = toPrint;
     while (prim != NULL) {
         ch = *chIdx++;
         if ((ch & 0xFC) == 0xF0) {
             KO_PopGlyph(((u16)ch << 8) | *chIdx++, kN);
-            prim->tpage = kPage;
+            prim->tpage = 0x1C;
             prim->clut = PAL_UNK_1A1;
             prim->u0 = (u8)(kN * 12);
-            prim->v0 = 208; /* y 464 (eq_pop.c KO_PopGlyph) */
+            prim->v0 = 224; /* y 480 (eq_pop.c KO_PopGlyph) */
             prim->u1 = 12;
             prim->v1 = 16;
             prim->priority = 0x1F0;

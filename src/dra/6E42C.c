@@ -236,11 +236,20 @@ void DoGravityJump(void) {
         PLAYER.velocityX = 0;
     }
 
+#if defined(MOD_GODSPEED)
+    // SOTN Ultimate: a high jump taken in the air keeps "double jump used"
+    // (bit 0) as it is, so the Leap Stone jump still works after it when it
+    // was not spent yet, and never comes back once it was.
+    if (PLAYER.step != Player_Jump) {
+        g_Player.unk44 = 0;
+    }
+#else
     if (PLAYER.step == Player_Jump) {
         g_Player.unk44 |= 1;
     } else {
         g_Player.unk44 = 0;
     }
+#endif
     // Factory with blueprint 2, creates child entity 3 which is
     // EntityGravityBootBeam
     CreateEntFactoryFromEntity(g_CurrentEntity, BP_GRAVITY_BOOT_BEAM, 0);
