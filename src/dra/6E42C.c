@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "dra.h"
 #include "dra_bss.h"
+#include "../../mods/sotn-ultimate/src/castle/warp_map.h"
 
 void func_8010E42C(u32 substep) {
     PLAYER.step = Player_Teleport;
@@ -237,12 +238,9 @@ void DoGravityJump(void) {
     }
 
 #if defined(MOD_GODSPEED)
-    // SOTN Ultimate: a high jump taken in the air keeps "double jump used"
-    // (bit 0) as it is, so the Leap Stone jump still works after it when it
-    // was not spent yet, and never comes back once it was.
-    if (PLAYER.step != Player_Jump) {
-        g_Player.unk44 = 0;
-    }
+    // SOTN Ultimate: every high jump, from the ground or in the air, gives the
+    // Leap Stone's double jump back.
+    g_Player.unk44 = 0;
 #else
     if (PLAYER.step == Player_Jump) {
         g_Player.unk44 |= 1;
@@ -554,8 +552,12 @@ block_45:
             if (equipped_item->unk14 == 20) { // Library card!
                 if (PLAYER.step == Player_Stand || PLAYER.step == Player_Walk ||
                     PLAYER.step == Player_Crouch) {
+#if defined(MOD_KO)
+                    ModWarpOpen(hand); // the card is used up when a place is chosen
+#else
                     func_8010E42C(0);
                     ReduceWeapon(hand);
+#endif
                     return true;
                 }
                 return false;

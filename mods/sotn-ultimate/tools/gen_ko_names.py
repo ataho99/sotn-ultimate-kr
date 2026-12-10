@@ -168,6 +168,12 @@ def bake_enemies(tbl):
                 # SOTN Ultimate KR: Death's first form HP 888 -> 4444 (the reward field keeps 4444)
                 assert lines[li].count(", 888, ") == 1, lines[li][:80]
                 lines[li] = lines[li].replace(", 888, ", ", 4444, ")
+            # SOTN Ultimate KR: Fake Trevor 1200 -> 3800, Fake Grant 800 -> 3500, Fake Sypha 1000 -> 3200 (HP, then attack)
+            for fake, old, new in ((0x148, ", 1200, 38, ", ", 3800, 38, "), (0x14E, ", 800, 38, ", ", 3500, 38, "),
+                                   (0x151, ", 1000, 9, ", ", 3200, 9, ")):
+                if src == "enemydefs.h" and idx == fake:
+                    assert lines[li].count(old) == 1, lines[li][:80]
+                    lines[li] = lines[li].replace(old, new)
             review.append((src, idx, en, k, how))
         hdr = "// gen_ko_names.py: KO names (do not edit; source %s + v14 translation table)" % src
         io.open(os.path.join(GEN, dst), "w", encoding="latin-1", newline="").write(

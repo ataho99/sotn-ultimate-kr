@@ -10,6 +10,7 @@ static s32 D_80136410;
 static NowLoadingModel g_NowLoadingModel;
 
 #include "../get_lang.h"
+#include "../../mods/sotn-ultimate/src/castle/warp_map.h"
 
 // Function used in a good number of places throughout
 #ifdef VERSION_PSP
@@ -220,6 +221,9 @@ void HandleTitle(void) {
     case 4:
         if (g_UseDisk) {
             g_CdStep = CdStep_LoadInit;
+#if defined(MOD_KO)
+            ModArmAreaCards();
+#endif
             g_LoadFile = CdFile_StagePrg;
         }
 #if defined(VERSION_US)
@@ -297,6 +301,23 @@ static void ModRestoreMapTop(void) {
             *d++ = v;
         }
     }
+}
+
+// The area name card shows each time an area is loaded, not once per save: the card entity (src/st/e_stage_name_us.h) hides itself when
+// its "seen" flag is set, so the flags of the eleven areas whose layout places the card are cleared when a stage program is about to be
+// read. The card still sets the flag, so it shows once per load. Done here: any change to the stage overlays moves their fixed data.
+static void ModArmAreaCards(void) {
+    g_CastleFlags[NO0_STAGE_FLAG] = 0;
+    g_CastleFlags[NO1_STAGE_FLAG] = 0;
+    g_CastleFlags[NO2_STAGE_FLAG] = 0;
+    g_CastleFlags[CAT_STAGE_FLAG] = 0;
+    g_CastleFlags[DAI_STAGE_FLAG] = 0;
+    g_CastleFlags[NZ0_STAGE_FLAG] = 0;
+    g_CastleFlags[TOP_STAGE_FLAG] = 0;
+    g_CastleFlags[NZ1_STAGE_FLAG] = 0;
+    g_CastleFlags[ARE_STAGE_FLAG] = 0;
+    g_CastleFlags[NO4_STAGE_FLAG] = 0;
+    g_CastleFlags[DRE_STAGE_FLAG] = 0;
 }
 #endif
 
@@ -690,6 +711,16 @@ void HandlePlay(void) {
                 g_LoadFile = CdFile_StageChr;
                 g_LoadOvlIdx = STAGE_LIB;
             }
+#if defined(MOD_KO)
+            if (MOD_WARP->magic == MOD_WARP_CHR) {
+                if (g_IsUsingCd) {
+                    break;
+                }
+                g_CdStep = CdStep_LoadInit;
+                g_LoadFile = CdFile_StageChr;
+                g_LoadOvlIdx = g_StageId;
+            }
+#endif
 #if defined(MOD_SATURN_STAGE_TEST)
             // Saturn port test aid: the Library card's dialogue warps
             // (src/dra/5087C.c ModDlgWarp; g_StageId is the destination) skip
@@ -794,6 +825,9 @@ void HandlePlay(void) {
         func_800E4A04();
         if (g_UseDisk) {
             g_CdStep = CdStep_LoadInit;
+#if defined(MOD_KO)
+            ModArmAreaCards();
+#endif
             g_LoadFile = CdFile_StagePrg;
         }
         g_GameStep++;
@@ -1736,6 +1770,9 @@ void HandleNowLoading(void) {
     case Play_WaitStageSfx:
         if (g_UseDisk) {
             g_CdStep = CdStep_LoadInit;
+#if defined(MOD_KO)
+            ModArmAreaCards();
+#endif
             g_LoadFile = CdFile_StagePrg;
         }
         g_GameStep++;
@@ -2185,6 +2222,9 @@ void MainMenuHandler(void) {
     case 4:
         if (g_UseDisk) {
             g_CdStep = CdStep_LoadInit;
+#if defined(MOD_KO)
+            ModArmAreaCards();
+#endif
             g_LoadFile = CdFile_StagePrg;
         }
         g_GameStep++;
@@ -2282,6 +2322,9 @@ void HandleEnding(void) {
     case 2:
         if (g_UseDisk) {
             g_CdStep = CdStep_LoadInit;
+#if defined(MOD_KO)
+            ModArmAreaCards();
+#endif
             g_LoadFile = CdFile_StagePrg;
         }
         g_GameStep++;

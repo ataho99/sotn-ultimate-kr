@@ -4,6 +4,7 @@
 #include "dra_bss.h"
 #include "menu.h"
 #include "servant.h" // for InitializeMode enum
+#include "../../mods/sotn-ultimate/src/castle/warp_map.h"
 
 // fake struct for D_801375BC
 typedef struct {
@@ -659,7 +660,12 @@ s32 func_800F16D0(void) {
         return STAGE_RTOP;
     else if (D_80097C98 == 5)
         return STAGE_TOP;
+#if defined(MOD_KO)
+    // (a warp room chosen on the card's map goes by the teleport table below)
+    else if (D_80097C98 == 6 && MOD_WARP->magic != MOD_WARP_CHR)
+#else
     else if (D_80097C98 == 6)
+#endif
 #if defined(MOD_SATURN_STAGE_TEST)
         // Saturn port test aid, see the Library card: it already set
         // g_StageId to its destination
@@ -1205,6 +1211,134 @@ void func_800F24F4(void) {
     }
 }
 
+#if defined(MOD_KO)
+// map cell and teleport entry of each destination (packed: DRA rodata must not grow). Cells are the normal castle's; the inverted castle
+// mirrors them (63 - x, 63 - y). Entries are the ones an area uses to walk into that warp room (D_800A245C).
+int ReduceWeapon(s32 hand);
+void func_8010E42C(u32 substep);
+static Entity* ModWarpRoomEnt(void) {
+    s32 i;
+    if ((g_StageId & ~STAGE_INVERTEDCASTLE_FLAG) != STAGE_WRP) {
+        return NULL;
+    }
+    for (i = 64; i < 160; i++) {
+        if (g_Entities[i].entityId == 22) { /* E_WARP in both wrp and rwrp */
+            return &g_Entities[i];
+        }
+    }
+    return NULL;
+}
+static s32 ModWarpByte(u32 lo, u32 hi, s32 i) { return ((i < 4 ? lo : hi) >> ((i & 3) * 8)) & 0xFF; }
+static s32 ModWarpHas(s32 i) {
+    if (i == 0) {
+        return MOD_WARP->hand != -1; /* the library is not offered from inside a warp room */
+    }
+    return g_CastleFlags[(g_StageId & STAGE_INVERTEDCASTLE_FLAG) ? RWRP_UNLOCKS : WRP_UNLOCKS] & (1 << (i - 1));
+}
+static s32 ModWarpEntry(s32 i) {
+    if (i == 6) {
+        return MOD_TP_GDN_TO_WRP;
+    }
+    return ModWarpByte(0x2A140E00, 0x001B2E, i);
+}
+void ModWarpOpen(s32 hand) {
+    MOD_WARP->sel = 0;
+    MOD_WARP->hand = hand;
+    MOD_WARP->magic = MOD_WARP_PICK;
+    PlaySfx(SFX_DEBUG_SELECT);
+    SetFadeMode(FADE_SHOW_MAP);
+    D_800974A4 = 1;
+    g_GameEngineStep = Engine_Map;
+}
+static void ModWarpClose(void) {
+    SetFadeMode(FADE_HIDE_MAP);
+    D_800974A4 = 0;
+    g_GameEngineStep = Engine_Normal;
+}
+void DrawMapCursor(void);
+static void ModWarpFrame(void) {
+    s32 step = 0;
+    s32 i = MOD_WARP->sel;
+
+    if (g_pads[0].tapped & (PAD_RIGHT | PAD_DOWN)) {
+        step = 1;
+    }
+    if (g_pads[0].tapped & (PAD_LEFT | PAD_UP)) {
+        step = 6;
+    }
+    if (step) {
+        do {
+            i = (i + step) % 7;
+        } while (!ModWarpHas(i));
+        MOD_WARP->sel = i;
+        PlaySfx(SFX_DEBUG_SELECT);
+    }
+    DrawMapCursor();
+    // as the menus of the Korean build (menu.c PAD_MENU_SELECT / PAD_MENU_BACK): circle or square confirms, cross cancels
+    if (g_pads[0].tapped & (PAD_CIRCLE | PAD_SQUARE)) {
+        if (MOD_WARP->hand == -1) {
+            /* inside a warp room: only the chosen room is left unlocked while the room's own code (case 4) picks "the next room", then
+               the flags are put back (ModWarpRoomHook) */
+            u8* fl = &g_CastleFlags[(g_StageId & STAGE_INVERTEDCASTLE_FLAG) ? RWRP_UNLOCKS : WRP_UNLOCKS];
+            Entity* we = ModWarpRoomEnt();
+            ModWarpClose();
+            if (we != NULL) {
+                MOD_WARP->save = *fl;
+                *fl = 1 << (MOD_WARP->sel - 1);
+                MOD_WARP->magic = MOD_WARP_WRM;
+                we->step = 2;
+                /* what the room's own UP press sets: the circle that confirmed is still held and would use the card in hand */
+                g_Player.padSim = 0;
+                g_Player.demo_timer = 128;
+                g_PauseAllowed = false;
+            } else {
+                MOD_WARP->magic = 0;
+            }
+            return;
+        }
+        MOD_WARP->magic = MOD_WARP_GO;
+        ModWarpClose();
+        {
+            // the animation is set on g_CurrentEntity (SetPlayerAnim), which here is not the player
+            Entity* current = g_CurrentEntity;
+            g_CurrentEntity = &PLAYER;
+            func_8010E42C(0);
+            g_CurrentEntity = current;
+        }
+        ReduceWeapon(MOD_WARP->hand);
+    }
+    /* no cancel: as in the original, a card used by mistake takes the player to the library anyway */
+}
+
+static void ModWarpRoomFlags(void) {
+    g_CastleFlags[(g_StageId & STAGE_INVERTEDCASTLE_FLAG) ? RWRP_UNLOCKS : WRP_UNLOCKS] = MOD_WARP->save;
+    MOD_WARP->magic = 0;
+}
+// Called after the stage entities ran (Engine_Normal): the warp room's UP press (its step 1 -> 2) is turned into the map.
+static void ModWarpRoomHook(void) {
+    Entity* e;
+    if (!(g_pads[0].pressed & PAD_UP)) {
+        MOD_WARP->hold = 0;
+    }
+    e = ModWarpRoomEnt();
+    if (MOD_WARP->magic == MOD_WARP_WRM) {
+        if (e == NULL || e->step == 0x80) {
+            ModWarpRoomFlags();
+        }
+        return;
+    }
+    if (e != NULL && MOD_WARP->magic == 0 && e->step == 2) {
+        e->step = 1;
+        g_Player.demo_timer = 0;
+        g_PauseAllowed = true;
+        if (!MOD_WARP->hold) {
+            ModWarpOpen(-1);
+            MOD_WARP->sel = e->params + 1;
+        }
+    }
+}
+#endif
+
 void DrawMapCursor(void) {
     s32 x;
     s32 y;
@@ -1215,6 +1349,16 @@ void DrawMapCursor(void) {
 
     x = g_Tilemap.left + (g_PlayerX >> 8);
     y = g_Tilemap.top + (g_PlayerY >> 8);
+#if defined(MOD_KO)
+    if (MOD_WARP->magic == MOD_WARP_PICK) {
+        x = ModWarpByte(0x3B230F32, 0x022528, MOD_WARP->sel);
+        y = ModWarpByte(0x112C2614, 0x2D150C, MOD_WARP->sel);
+        if (g_StageId & STAGE_INVERTEDCASTLE_FLAG) {
+            x = 63 - x;
+            y = 63 - y;
+        }
+    }
+#endif
     x = x * 4 - 14;
     y = y * 4 - 13;
     if (g_StageId & 0x20) {
@@ -1371,6 +1515,12 @@ void RunMainEngine(void) {
         D_psp_091CE578 = 1;
 #endif
         g_StageId = func_800F16D0();
+#if defined(MOD_KO)
+        // a warp room chosen on the card's map: no card materialize on the player, the gate has its own arrival (back to 6 below)
+        if (MOD_WARP->magic == MOD_WARP_CHR) {
+            D_80097C98 = 0;
+        }
+#endif
         DestroyEntitiesFromIndex(0);
         DestroyAllPrimitives();
         func_800EDAE4();
@@ -1399,6 +1549,16 @@ void RunMainEngine(void) {
         g_cameraOffsetX = 0;
         g_cameraOffsetY = 0;
         func_800F14CC();
+#if defined(MOD_KO)
+        // a warp room chosen on the card's map: stand him before the gate, and the room's own code plays the arrival out of it.
+        // The mark lives until here because the destination is asked again on arrival (func_800F16D0).
+        if (MOD_WARP->magic == MOD_WARP_CHR) {
+            MOD_WARP->magic = 0;
+            D_80097C98 = 6;
+            PLAYER.posX.i.hi = 0x80;
+            PLAYER.posY.i.hi = (g_StageId & STAGE_INVERTEDCASTLE_FLAG) ? 108 : 163; // (inverted: on its platform, raised; it lowers him)
+        }
+#endif
         LoadRoomLayer(D_801375BC.def->tileLayoutId);
         if (D_8003C708.flags & FLAG_UNK_20) {
             LoadGfxAsync(ANIMSET_DRA(3));
@@ -1561,6 +1721,9 @@ void RunMainEngine(void) {
         }
         g_api.o.UpdateRoomPosition();
         g_api.o.Update();
+#if defined(MOD_KO)
+        ModWarpRoomHook();
+#endif
 
 #if !defined(VERSION_HD)
         if (g_GameState == Game_Ending) {
@@ -1600,6 +1763,16 @@ void RunMainEngine(void) {
             g_GameStep = Play_PrepareNextStage;
             return;
         } else if (D_80097C98 == 6) {
+#if defined(MOD_KO)
+            // the card's animation ended and a warp room was chosen: go there as through its door (the library is the card's own path)
+            if (MOD_WARP->magic == MOD_WARP_GO && MOD_WARP->sel != 0) {
+                MOD_WARP->magic = MOD_WARP_CHR; // the warp code stays 6: the arrival is the card's (func_800F16D0)
+                D_8006C374 = ModWarpEntry(MOD_WARP->sel);
+                g_GameStep = Play_PrepareNextStage;
+                return;
+            }
+            MOD_WARP->magic = 0;
+#endif
 #if defined(MOD_SATURN_STAGE_TEST)
             // Saturn port test aid: the Library card (warp code 6, see
             // src/dra/7E4BC.c) walks the dialogue scenes instead
@@ -1865,6 +2038,11 @@ void RunMainEngine(void) {
         UpdateFade(true);
         break;
     case Engine_Map:
+#if defined(MOD_KO)
+        if (MOD_WARP->magic == MOD_WARP_PICK) {
+            ModWarpFrame();
+        } else {
+#endif
         if (g_canRevealMap) {
             DrawMapCursor();
         }
@@ -1873,7 +2051,18 @@ void RunMainEngine(void) {
             D_800974A4 = 0;
             g_GameEngineStep = Engine_Normal;
         }
+#if defined(MOD_KO)
+        }
+#endif
         g_api.o.UpdateStageEntities();
+#if defined(MOD_KO)
+        if (MOD_WARP->magic == MOD_WARP_PICK && MOD_WARP->hand == -1) {
+            Entity* we = ModWarpRoomEnt();
+            if (we != NULL && we->step == 2) {
+                we->step = 1; /* the UP that moves the cursor is not the warp room's */
+            }
+        }
+#endif
         UpdateCameraShake();
         UpdateFade(true);
         break;

@@ -481,7 +481,7 @@ equipment.h:g_EquipDefs:0x0A4:desc	장비		수많은 칼날이 적을 썬다			2
 equipment.h:g_EquipDefs:0x0A5:name	장비		야스쓰나			8		통과	신규 번역	
 equipment.h:g_EquipDefs:0x0A5:desc	장비		야스쓰나 카타나 [양손]			22	144	통과	신규 번역	
 equipment.h:g_EquipDefs:0x0A6:name	장비		매지컬 티켓			11		통과	신규 번역	
-equipment.h:g_EquipDefs:0x0A6:desc	장비		마법 도서카드 [사용]			20	144	통과	신규 번역	
+equipment.h:g_EquipDefs:0x0A6:desc	장비		워프 지도 열기 [사용]			20	144	통과	신규 번역	
 equipment.h:g_EquipDefs:0x0A7:name	장비		알루카트 실드			9		통과	용어집 채택+신규 혼합	
 equipment.h:g_EquipDefs:0x0A7:desc	장비		가문의 실드를 닮았다			20	144	통과	신규 번역	
 equipment.h:g_EquipDefs:0x0A8:name	장비		알루카트 소드			9		통과	용어집 채택+신규 혼합	
