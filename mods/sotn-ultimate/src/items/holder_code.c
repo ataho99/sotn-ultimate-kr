@@ -15,6 +15,7 @@ s32 ModHolderItem(void); // mod_holder.h (DRA)
 void func_8010E42C(u32 substep);
 void SetPlayerAnim(u8 anim);
 void AddToInventory(u16 id, EquipKind kind);
+void ModWarpOpen(s32 hand);
 
 #define MOD_HOLDER_ICON 0x17       // its menu row's icon slot (and the food)
 #define MOD_HOLDER_PRIZE_ICON 0x1E // the Meal ticket's food
@@ -85,8 +86,15 @@ s32 ModHolderUse(void) {
         if (e->unk14 == 20) { // Library card (the Saturn: its sprint too)
             if (PLAYER.step == Player_Stand || PLAYER.step == Player_Walk ||
                 PLAYER.step == Player_Crouch || MOD_SPRINTING()) {
+#if defined(MOD_SYSOPT_KO)
+                // the same warp map as from a hand (DRA 5087C.c, hand 2 =
+                // the holder). The map has no cancel: the card goes now.
+                ModHolderReduce(id);
+                ModWarpOpen(2);
+#else
                 func_8010E42C(0);
                 ModHolderReduce(id);
+#endif
                 return true;
             }
             return false;

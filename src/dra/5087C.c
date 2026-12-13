@@ -1305,7 +1305,9 @@ static void ModWarpFrame(void) {
             func_8010E42C(0);
             g_CurrentEntity = current;
         }
-        ReduceWeapon(MOD_WARP->hand);
+        if (MOD_WARP->hand < 2) { // (2: the holder, which used the card when the map opened)
+            ReduceWeapon(MOD_WARP->hand);
+        }
     }
     /* no cancel: as in the original, a card used by mistake takes the player to the library anyway */
 }
