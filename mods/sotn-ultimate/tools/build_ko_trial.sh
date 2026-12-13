@@ -523,6 +523,8 @@ fi
 # ... and the kneeling Richter after Shaft's orb (TOP): g_ModTopRic2
 rm -f build/us/TOP.BIN && quiet ninja build/us/TOP.BIN # (the second pass after a disc geometry change would fill the already filled g_ModTopRic2 again)
 (cd mods/sotn-ultimate/tools && python3 build_topric2.py)
+# the TOP.BIN above is relinked from the English sources: put the Korean Castle Keep card back (gen_ko_cards.py, idempotent; the other cards are untouched)
+python3 mods/sotn-ultimate/tools/gen_ko_cards.py
 # the Saturn's playable Maria: build/us/MARIA.BIN (src/ric + -DMOD_MARIA_SAT);
 # her packed graphics only when the generator or Saturn data changed (slow)
 if [ ! -f build/us/mod/mar/mar_sprites.h ] ||
