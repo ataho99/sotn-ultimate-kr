@@ -2,6 +2,10 @@
 #include "dra.h"
 #include "dra_bss.h"
 #include "sfx.h"
+#if defined(MOD_SATURN)
+#include "../../mods/sotn-ultimate/src/disc/gen_genya_pal.h"
+void ModGenyaApply(void);
+#endif
 
 // data order is slightly different between US and HD
 // maybe this suggests a file split
@@ -1512,4 +1516,18 @@ block_159:
         FntPrint("bat_i_step:%04x\n", g_Player.unk66);
 #endif
     }
+#if defined(MOD_SATURN)
+    /* G-021: re-apply Genya when the game overwrote alucard CLUT slots. */
+    if (MOD_ALU_GENYA()) {
+        for (i = 1; i < 16; i++) {
+            if (i == 6 || i == 7 || i == 10) {
+                continue;
+            }
+            if (g_Clut[1][i] != g_GenyaPal[i]) {
+                ModGenyaApply();
+                break;
+            }
+        }
+    }
+#endif
 }

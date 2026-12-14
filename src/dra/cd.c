@@ -963,6 +963,16 @@ void UpdateCd(void) {
 #endif
         }
 #endif
+#if defined(MOD_SATURN)
+        // W-007: Genya costume sprites (ARC_F3.BIN); reassigned on every
+        // load so a Genya game followed by a Default game reads F2 again.
+        // (OFF values stay in a data table: same .rodata size whether the
+        // stale lba_us.h has ARC_F3 or not, so the two build passes agree.)
+        if (*pLoadFile == CdFile_AlucardPrg) {
+            static const s32 s_AluLocs[2] = {OFF_BIN_ARC_F2, OFF_BIN_ARC_F3};
+            g_LbaBinAlucard.loc = s_AluLocs[MOD_ALU_GENYA() != 0];
+        }
+#endif
 #if defined(MOD_SATURN) && OFF_BIN_ALK_PSP != 0
         // PSP dub: Alucard's PSP grunts (BIN/ALK_PSP.BIN, laid out as
         // VAB/SD_ALK.VH/VB; mods/sotn-ultimate/tools/gen_psp_grunts.py). The
@@ -1250,6 +1260,8 @@ void UpdateCd(void) {
         case CdCallback_Ric: // (Alucard's overlay uses it too)
             if (g_LoadFile == CdFile_RichterPrg) {
                 ModRicCostumeApply();
+            } else if (g_LoadFile == CdFile_AlucardPrg) {
+                ModGenyaApply(); // W-007 (no-op when Genya is off)
             }
             break;
 #endif

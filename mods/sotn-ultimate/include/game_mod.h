@@ -250,6 +250,13 @@
 // Alucard's Muramasa counter): MarPsxInit converts that (back = the Doll, as a
 // PSP new game) and sets the bit
 #define MOD_FLAG_MARIA_SUB2 0x10
+// W-007: Alucard's Genya costume reuses 0x10 (Maria-only SUB2 bit; never set
+// for Alucard: SEL writes 0 for Alucard new games, MarPsxInit/ModMariaConvert
+// run only for Maria). Gated on PLAYER_ALUCARD.
+#define MOD_FLAG_ALU_GENYA 0x10
+#define MOD_ALU_GENYA()                                                        \
+    (g_PlayableCharacter == PLAYER_ALUCARD &&                                  \
+     (MOD_STATUS_FLAGS & MOD_FLAG_ALU_GENYA))
 // 097: easy controls: the tick (ARC_F2 r1_easy.c) puts this bit, the physical L3 (PAD_L3 = 0x0200 in the PS1 layout; 0x0002 is R2 = the wolf, never use it; the tick clears a real stick
 // click first), into g_pads[0].pressed while R1 is held; DRA's spell checks (704D0.c) read it from g_Player.padPressed
 #define MOD_EASY_R1 0x0200

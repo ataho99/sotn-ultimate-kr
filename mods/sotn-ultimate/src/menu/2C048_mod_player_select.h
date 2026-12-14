@@ -112,6 +112,7 @@ static s32 g_ModCharselShown;  // draw the select while fading out
 static s32 g_ModCharselOpen;   // version panel: 0 closed, 1..SLIDE opening
 static s32 g_ModCharselOpt[LEN(g_ModCharsel)]; // version per character
 static s32 g_ModCharselOpt2; // Alucard's second row (boss Maria: 1 PSP)
+static s32 g_ModCharselGenya; // W-007: Alucard's third row (Costume: 0 Default, 1 Genya)
 static s32 g_ModCharselRow;  // the panel's row under the cursor
 // every panel's row before the dub: the balance (game.h MOD_FLAG_PS1_BALANCE;
 // 0 = Saturn / Ultimate, the default, shown second), shared, kept between
@@ -123,8 +124,15 @@ static s32 g_ModCharselPs1Bal;
 static const char* const g_ModCharselBalTitle MOD_RO = _S("Balance");
 static const char* const g_ModCharselBalOpts[2] MOD_RO = {
     _S("Classic"), _S("Ultimate")};
-// the panel's rows: version, (Alucard's boss Maria,) the balance, the dub
-#define MOD_CHARSEL_ROWS(id) (g_ModCharsel[id].title2 ? 4 : 3)
+// W-007: Alucard's Costume row (Default / Genya); English _S() for now.
+// KO replacement (if wanted) belongs wherever SEL _S strings get their KO
+// text (ko_data/translation tables); this build keeps the English.
+static const char* const g_ModCharselCostumeTitle MOD_RO = _S("Costume");
+static const char* const g_ModCharselCostumeOpts[2] MOD_RO = {
+    _S("Default"), _S("Genya")};
+// the panel's rows: version, (Alucard's boss Maria, Costume,) the balance,
+// the dub (Alucard 5, the others 3)
+#define MOD_CHARSEL_ROWS(id) (g_ModCharsel[id].title2 ? 5 : 3)
 // every panel's last row: the dub (0 PSP, 1 Saturn: game.h MOD_FLAG_JP_DUB, the
 // Japanese voices with the Saturn's takes; 2 PS1: MOD_FLAG_PS1_DUB), shared by the
 // characters, kept between visits (KO: the order PSP / Saturn / PS1)
@@ -550,6 +558,7 @@ static s32 ModCharselFrameX(s32 i) {
 #define MOD_CHARSEL_PANEL_CY 139 // the panel's vertical centre
 #define MOD_CHARSEL_ROW_H 41
 #define MOD_CHARSEL_ROW_H4 35 // four rows (Alucard): 9 px gaps, see below
+#define MOD_CHARSEL_ROW_H5 28 // W-007: five rows (Alucard + Costume)
 #define MOD_CHARSEL_TITLE_X (MOD_CHARSEL_PANEL_X + 18)
 #define MOD_CHARSEL_TAG_X (MOD_CHARSEL_PANEL_X + 28)
 #define MOD_CHARSEL_TAG_H 12
@@ -695,32 +704,39 @@ static s32 ModCharselRowState(s32 row) {
     return row < g_ModCharselRow ? 0 : row == g_ModCharselRow ? 1 : 2;
 }
 
-// the panel and its rows (version, Alucard's boss Maria, the balance, the
-// dub); four rows sit closer (title, choices 11 below it, the chain right
+// the panel and its rows (version, Alucard's boss Maria, Costume, the
+// balance, the dub); four/five rows sit closer (title, choices 11/10 below
 // under them) so the panel stays between the header text and the hint bar,
 // with the same 9 px (seen) above each title, under the frame's top border
 // or under a chain, and below the last choices
 static void ModCharselDrawPanel(s32 id) {
     s32 n = MOD_CHARSEL_ROWS(id);
-    s32 r = n == 4 ? MOD_CHARSEL_ROW_H4 : MOD_CHARSEL_ROW_H;
-    s32 h = n == 4 ? 45 + r * 3 : 15 + r * n;
+    s32 r = n == 5 ? MOD_CHARSEL_ROW_H5
+                   : n == 4 ? MOD_CHARSEL_ROW_H4 : MOD_CHARSEL_ROW_H;
+    s32 h = n == 5 ? 40 + r * 4 : n == 4 ? 45 + r * 3 : 15 + r * n;
     s32 x = MOD_CHARSEL_PANEL_X;
-    s32 y = MOD_CHARSEL_PANEL_CY - h / 2 + (n == 4);
+    s32 y = MOD_CHARSEL_PANEL_CY - h / 2 + (n >= 4);
     s32 k;
 
     ModPanelFrame(x, y, MOD_CHARSEL_BOX_HALF, h);
-    y += n == 4 ? 11 : 12;
-    g_ModCharselBoxDy = n == 4 ? 11 : 13;
+    y += n == 5 ? 10 : n == 4 ? 11 : 12;
+    g_ModCharselBoxDy = n == 5 ? 10 : n == 4 ? 11 : 13;
     ModCharselDrawRow(g_ModCharsel[id].title[0], g_ModCharsel[id].opts, 2,
                       g_ModCharselOpt[id], y, ModCharselRowState(0));
-    if (n == 4) {
+    if (n >= 4) {
         ModCharselDrawRow(g_ModCharsel[id].title2, g_ModCharsel[id].opts2, 2,
                           g_ModCharselOpt2, y + r, ModCharselRowState(1));
+    }
+    if (n == 5) {
+        // W-007: Costume row (Alucard only)
+        ModCharselDrawRow(
+            g_ModCharselCostumeTitle, g_ModCharselCostumeOpts, 2,
+            g_ModCharselGenya, y + 2 * r, ModCharselRowState(2));
     }
     // the balance (Alucard: PS1 / Saturn; the others: Classic / Ultimate)
     ModCharselDrawRow(
         g_ModCharselBalTitle,
-        n == 4 ? g_ModCharsel[0].opts : g_ModCharselBalOpts, 2,
+        n >= 4 ? g_ModCharsel[0].opts : g_ModCharselBalOpts, 2,
         !g_ModCharselPs1Bal, y + (n - 2) * r, ModCharselRowState(n - 2));
     if (MOD_CHARSEL_NO_PS1_DUB(id)) {
         ModCharselDrawRow(
@@ -733,8 +749,9 @@ static void ModCharselDrawPanel(s32 id) {
     }
     // the chain strips between the rows, bright under the answered ones
     for (k = 0; k < n - 1; k++) {
-        ModPanelChain(x + 14, y + (n == 4 ? 23 : 30) + k * r, 154,
-                      k < g_ModCharselRow ? 0x80 : 0x60);
+        ModPanelChain(
+            x + 14, y + (n == 5 ? 20 : n == 4 ? 23 : 30) + k * r, 154,
+            k < g_ModCharselRow ? 0x80 : 0x60);
     }
     // the tags' half see-through fills (slot 0x1F) need abr 0 too
     func_801B2700(MOD_CHARSEL_BOX_TPAGE, 0x1F);
@@ -860,6 +877,10 @@ static void ModCharselUpdate(void) {
             } else if (g_ModCharselRow == MOD_CHARSEL_ROWS(id) - 2) {
                 // the balance
                 g_ModCharselPs1Bal ^= 1;
+            } else if (
+                g_ModCharselRow == 2 && MOD_CHARSEL_ROWS(id) == 5) {
+                // W-007: Alucard's Costume row
+                g_ModCharselGenya ^= 1;
             } else if (g_ModCharselRow) {
                 g_ModCharselOpt2 ^= 1;
             } else {
@@ -883,6 +904,9 @@ static void ModCharselUpdate(void) {
                 MOD_STATUS_FLAGS = opt ? MOD_FLAG_BOSS_RIC_SATURN : 0;
                 if (g_ModCharselOpt2) {
                     MOD_STATUS_FLAGS |= MOD_FLAG_MARIA_BOSS_PSP;
+                }
+                if (g_ModCharselGenya) { // W-007
+                    MOD_STATUS_FLAGS |= MOD_FLAG_ALU_GENYA;
                 }
             } else {
                 MOD_STATUS_FLAGS = opt ? MOD_FLAG_MARIA_PSP : 0;

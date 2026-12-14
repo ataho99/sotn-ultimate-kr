@@ -11,6 +11,12 @@
 #ifndef OFF_BIN_SELRIC2
 #define OFF_BIN_SELRIC2 0 // same first-compile case (BIN/SELRIC2.BIN)
 #endif
+#ifndef OFF_BIN_ARC_F3
+// W-007 (the first compile of make disk, before it regenerates lba_us.h
+// with the file in it): the Genya-costume Alucard sprites
+#define OFF_BIN_ARC_F3 0 // same first-compile case (BIN/ARC_F3.BIN)
+#endif
+#include "gen_genya_pal.h"
 #ifndef OFF_BIN_MARIA
 #define OFF_BIN_MARIA 0 // same first-compile case (BIN/MARIA.BIN)
 #define LEN_BIN_MARIA 0
@@ -191,4 +197,32 @@ static void ModRicCostumeApply(void) {
         LoadImage(&rect, (u_long*)p);
         p += (rect.w * rect.h + 1) / 2;
     }
+}
+// W-007: Genya costume palette. Alucard palette id 0x100 is
+// g_Clut[1][0..15]; slots 6,7 are rewritten by the game every frame, so they
+// are left alone (both in RAM and in VRAM). No-op when Genya is off: the
+// default Alucard palette is already in place from F_GAME's load.
+extern u16 D_800DB1F4[0xE0];
+void ModGenyaApply(void) {
+    s32 i;
+    u16 row[16];
+    RECT rect;
+
+    if (!MOD_ALU_GENYA()) {
+        return;
+    }
+    for (i = 0; i < 16; i++) {
+        if (i == 6 || i == 7) {
+            row[i] = g_Clut[1][i];
+        } else {
+            row[i] = g_GenyaPal[i];
+            g_Clut[1][i] = g_GenyaPal[i];
+            D_800DB1F4[i] = g_GenyaPal[i];
+        }
+    }
+    rect.x = (g_ClutIds[0x100] & 0x3F) << 4;
+    rect.y = g_ClutIds[0x100] >> 6;
+    rect.w = 16;
+    rect.h = 1;
+    LoadImage(&rect, (u_long*)row);
 }

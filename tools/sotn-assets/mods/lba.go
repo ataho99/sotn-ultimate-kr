@@ -114,6 +114,8 @@ var miscEntries = []lbaEntry{
 	{"OFF_BIN_JP_SD", "BIN/JP_SD.BIN", lbaOffset},
 	// Saturn port mod: Alucard's sprites + the System screen's options code (mods/sotn-ultimate/tools/build_sysopt.sh)
 	{"OFF_BIN_ARC_F2", "BIN/ARC_F2.BIN", lbaOffset},
+	// W-007: Alucard's Genya-costume sprites (mods/sotn-ultimate/tools/build_arcf3.py)
+	{"OFF_BIN_ARC_F3", "BIN/ARC_F3.BIN", lbaOffset},
 	// Saturn port mod: NO3's bank for Richter's / Maria's horse ride (mods/sotn-ultimate/tools/gen_no3_sounds.py)
 	{"OFF_BIN_NO3RIDE", "BIN/NO3RIDE.BIN", lbaOffset},
 	{"vab0Len", "SD_J010.VB", lbaSize},

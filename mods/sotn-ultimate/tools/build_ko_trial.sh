@@ -518,6 +518,8 @@ else
 fi
 # Richter's Saturn alternate costume: build/us/RIC2.BIN (RIC.BIN + new sheet)
 .venv/bin/python mods/sotn-ultimate/tools/build_ric2.py
+# W-007: Alucard's Genya-costume sprites: build/us/ARC_F3.BIN (ARC_F2.BIN + Genya sheet)
+.venv/bin/python mods/sotn-ultimate/tools/build_arcf3.py
 # boss Richter in that coat: build/us/BO6RIC2.BIN (BO6.BIN + the RIC2 sheet)
 .venv/bin/python mods/sotn-ultimate/tools/build_bo6ric2.py
 # ... and the kneeling Richter after Shaft's orb (TOP): g_ModTopRic2
