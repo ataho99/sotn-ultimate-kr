@@ -3,12 +3,13 @@
 """W-007: BIN/ARC_F3.BIN, Alucard's Genya-costume sprites.
 
 Reads build/us/ARC_F2.BIN (final, with sysopt+charmenu; only copied, never
-modified) and genya_all.json's 210 sprites [{sprite, ram, w, h, orig, new}]:
-file offset = ram - 0x13C000. Every sprite's current bytes must equal orig,
-else fail listing the mismatched sprite numbers. Overwrites with new and
+modified) and genya_all.json's sprites [{sprite, ram, w, h, orig_sha1, new}]:
+file offset = ram - 0x13C000. Every sprite's current bytes must have the sha1
+orig_sha1 (no retail data in the repository), else fail listing the mismatched sprite numbers. Overwrites with new and
 writes build/us/ARC_F3.BIN (same length). Also refreshes
 mods/sotn-ultimate/src/disc/gen_genya_pal.h from clut_new.
 """
+import hashlib
 import io
 import json
 import os
@@ -23,6 +24,27 @@ CANDIDATES = [
     os.path.join(ROOT, "ko_data/genya_all.json"),
 ]
 BASE = 0x13C000
+# the retail faces, from the disc's own files: status menu (64x96) and dialogue
+# (48x72) pixels, 8 bit, and the 125 colours both use; sha1 of the three
+FACES = [("BIN/F_GAME.BIN", 0x24000, 64 * 96), ("ST/LIB/LIB.BIN", 0xA488, 48 * 72),
+         ("ST/LIB/LIB.BIN", 0x159B0, 125 * 2)]
+FACES_SHA1 = "b9c2b06197ba659a95a3600bf141071f1c083303"
+
+
+def sha1(b):
+    return hashlib.sha1(bytes(b)).hexdigest()
+
+
+def retail_faces():
+    out = b""
+    for name, off, n in FACES:
+        with io.open(os.path.join(ROOT, "disks/us", name), "rb") as f:
+            f.seek(off)
+            out += f.read(n)
+    if sha1(out) != FACES_SHA1:
+        print("FAIL build_arcf3: the retail faces are not where expected", file=sys.stderr)
+        sys.exit(1)
+    return out
 
 
 def find_json():
@@ -42,12 +64,11 @@ def main():
     bad = []
     for s in spr:
         off = s["ram"] - BASE
-        orig = bytes.fromhex(s["orig"])
-        ln = len(orig)
+        ln = len(bytes.fromhex(s["new"]))
         if off < 0 or off + ln > n:
             bad.append((s["sprite"], "out-of-range"))
             continue
-        if bytes(data[off:off + ln]) != orig:
+        if sha1(data[off:off + ln]) != s["orig_sha1"]:
             bad.append((s["sprite"], "mismatch"))
     if bad:
         print("FAIL build_arcf3: %d mismatches: %s" % (
@@ -57,6 +78,22 @@ def main():
         off = s["ram"] - BASE
         new = bytes.fromhex(s["new"])
         data[off:off + len(new)] = new
+        if "hdr" in s:
+            # (G-031) a sprite whose body was moved
+            # inside its box carries its 4 header bytes (w, h, x, y) too;
+            # sprites without "hdr" are written exactly as before.
+            hdr_new = bytes.fromhex(s["hdr"])
+            if len(hdr_new) != 4 or sha1(data[off - 4:off]) != s["hdr_orig_sha1"]:
+                print("FAIL build_arcf3: sprite %d header mismatch" % s["sprite"], file=sys.stderr)
+                sys.exit(1)
+            data[off - 4:off] = hdr_new
+    # G-033: the retail faces after MOD_ARC_F_LEN (0x34000), read back when the
+    # costume goes to Default (src/menu/sysopt.c): menu 64x96 and dialogue
+    # 48x72 pixels (8 bit), the 125 colours both use. The game reads this part
+    # of ARC_F2 only
+    blob = retail_faces()
+    assert 0x34000 + 0x2800 <= n, n
+    data[0x34000:0x36800] = blob + bytes(0x2800 - len(blob))
     io.open(ARC3, "wb").write(bytes(data))
     # palette header refresh (same bytes as W-007 apply script)
     raw = bytes.fromhex(J["clut_new"])

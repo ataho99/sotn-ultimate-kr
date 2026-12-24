@@ -66,3 +66,6 @@ cfg:fam3	메뉴(8px)	Demon	デビル	아기 악마	사역마 목록 화면 이�
 cfg:fam4	메뉴(8px)	Sword	ソード	검마	사역마 목록 화면 이름(8px, 0.9.4 094_20)
 cfg:fam5	메뉴(8px)	Sprite	はんようせい	반요정	사역마 목록 화면 이름(8px, 0.9.4 094_20)
 cfg:fam6	메뉴(8px)	N.Devil	ノーズデビル	코악마	사역마 목록 화면 이름(8px, 0.9.4 094_20)
+xset:r4	메뉴(8px)	Costume	－	의상	Extra settings 팝업 5행
+xset:def	메뉴(8px)	Default	－	기본	Extra settings 값
+xset:gen	메뉴(8px)	Genya	－	겐야	Extra settings 값

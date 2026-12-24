@@ -22,7 +22,7 @@
 #define KO_EQ_OVSIG (*(volatile u32*)0x8009EEDC)
 #define KO_EQ_EPOCH (*(volatile u32*)0x8009EEE0)
 
-// 3877: per-name draw cache. KO_EqDraw rebuilt every name's cell indexes every frame (KO_8pFind scans the whole 399-code table
+// 3877: per-name draw cache. KO_EqDraw rebuilt every name's cell indexes every frame (KO_8pFind scans the whole 401-code table
 // per character, twice per frame): with the equipment lower window full the loop no longer fits in a frame. The cache holds the
 // last computed idx string per name (up to 10 cells + 0xFF, in a 16-byte row) and the idx byte of the space cell (+KO_EQ_SPIDX, after the last row, 0xFF =
 // none: the draw advances 4 px for it), valid while the list signature (KO_EQ_SELSIG / OVSIG, which already gates the VRAM upload)
@@ -31,8 +31,8 @@
 // Set 0x000 = selector (isSel 1), set 0x200 = overview (isSel 0).
 #define KO_EQ_CACHE_N 31 // 16-byte rows 0x000..0x1EF
 #define KO_EQ_SPIDX 0x1F0 // the space cell's idx byte (3958: was 0xC0 = row 12's first byte)
-#define KO_EQ_CACHE_SEL 0x801F9000
-#define KO_EQ_CACHE_OV 0x801F9200
+#define KO_EQ_CACHE_SEL 0x801FA800 // (G-033: 0x801F8800..0x801FA7FF = the dialogue faces, MOD_FACE_GEN / MOD_FACE_ORG)
+#define KO_EQ_CACHE_OV 0x801FAA00
 
 extern void func_800F98AC(const char* str, u32 y);
 extern void func_800F66BC(

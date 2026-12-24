@@ -971,6 +971,11 @@ void UpdateCd(void) {
         if (*pLoadFile == CdFile_AlucardPrg) {
             static const s32 s_AluLocs[2] = {OFF_BIN_ARC_F2, OFF_BIN_ARC_F3};
             g_LbaBinAlucard.loc = s_AluLocs[MOD_ALU_GENYA() != 0];
+            // G-032: a costume change reads the sprites alone
+            g_LbaBinAlucard.size =
+                g_ModDub.aluSwap ? MOD_ARC_SPR_LEN : MOD_ARC_F_LEN;
+            g_LbaBinAlucard.nextCdFileType =
+                g_ModDub.aluSwap ? CdFile_NoNext : KO_ALUCARD_NEXT;
         }
 #endif
 #if defined(MOD_SATURN) && OFF_BIN_ALK_PSP != 0
@@ -1261,7 +1266,11 @@ void UpdateCd(void) {
             if (g_LoadFile == CdFile_RichterPrg) {
                 ModRicCostumeApply();
             } else if (g_LoadFile == CdFile_AlucardPrg) {
-                ModGenyaApply(); // W-007 (no-op when Genya is off)
+                ModGenyaApply(); // W-007 (Genya off: the retail row back)
+                if (g_ModDub.aluSwap) { // G-032: his frame is sent again
+                    g_ModDub.aluSwap = 0;
+                    PLAYER.animCurFrame &= ~ANIM_FRAME_LOAD;
+                }
             }
             break;
 #endif

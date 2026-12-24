@@ -254,6 +254,18 @@
 // for Alucard: SEL writes 0 for Alucard new games, MarPsxInit/ModMariaConvert
 // run only for Maria). Gated on PLAYER_ALUCARD.
 #define MOD_FLAG_ALU_GENYA 0x10
+// G-032: ARC_F2 / ARC_F3 differ only here (98 sectors: the sprites end at
+// 0x30AC0); the menu's code and statics start at 0x31BF0 and stay as they are
+#define MOD_ARC_SPR_LEN 0x31000
+// G-033: Genya's two faces are ARC_KO's last four sectors, resident at
+// MOD_FACE_RES (v1.6: its own code uses this range, move this one address):
+// status menu 64x96, dialogue 48x72, both 6 bits a pixel, then 64 colours each
+// (gen: build_ko_trial.sh). The retail pair is in BIN/ARC_F3.BIN after
+// MOD_ARC_F_LEN (nothing else reads it there), 5 sectors: menu pixels, dialogue
+// pixels (8 bit), the 125 colours both use. All of it is src/menu/sysopt.c's
+#define MOD_FACE_RES 0x801F8800
+#define MOD_FACE_MENU_PIX (64 * 96)
+#define MOD_FACE_DLG_PIX (48 * 72)
 #define MOD_ALU_GENYA()                                                        \
     (g_PlayableCharacter == PLAYER_ALUCARD &&                                  \
      (MOD_STATUS_FLAGS & MOD_FLAG_ALU_GENYA))
@@ -287,7 +299,7 @@
 #define CHEAT_GOLD 7
 #define CHEAT_JUMP 8
 #define CHEAT_MOON 9
-#define MOD_SYS_NOPT 4    // the Player Select options, rows 0 to 3 of the popup
+#define MOD_SYS_NOPT 5    // the Player Select options, rows 0 to 4 of the popup (4 = G-032: the costume)
 #define MOD_SYS_NCHEAT 10 // the cheats, rows NOPT and after
 #define MOD_SYS_NACT 8    // the instant actions after the cheats (CheatAct in the new area): the popup scrolls over NCHEAT + NACT rows
 #define MOD_SYS_VALUE_DX 112
@@ -519,8 +531,11 @@ typedef struct {
     // Richter's / the Marias' cheats, set in their Extra settings (src/menu/charmenu.c): bit 0 infinite
     // HP, bit 1 hearts, bit 2 MP (the Saturn Maria's); DRA HandlePlay refills them every frame
     u8 cheats;
+    // G-032: Alucard's Extra settings changed the costume: his sprites (the
+    // file's first MOD_ARC_SPR_LEN bytes) are being read again (src/dra/cd.c)
+    u8 aluSwap;
     u8 unused[4096 - 16 - sizeof(ModJpDubTable) - sizeof(ModDubText) -
               MOD_FIXED_TEXT_BYTES - sizeof(void*) - 12 - 8 -
-              MOD_GRATE_MAX * 8 - 1];
+              MOD_GRATE_MAX * 8 - 2];
 } ModDubState;
 extern ModDubState g_ModDub;

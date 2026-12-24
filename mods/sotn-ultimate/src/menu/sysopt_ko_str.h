@@ -31,3 +31,6 @@ static const char ko_xset_bar[] = "\xF2\xFB\xF0\x40\x20\xF0\x46\xF0\xAA\x20\xF1\
 #define KO_XSET_BAR_ASM "\\362\\373\\360\\100\\040\\360\\106\\360\\252\\040\\361\\253\\360\\201"
 static const char ko_xset_bar2[] = "\xF2\x02\xF0\x90\x20\xF1\xAB\xF0\x81\x20\xF1\xAE\xF0\x7D\xF0\x5D\xF0\x74\x20\xF1\x1E\xF2\xC0\xF1\x36\xF0\x49";
 #define KO_XSET_BAR2_ASM "\\362\\002\\360\\220\\040\\361\\253\\360\\201\\040\\361\\256\\360\\175\\360\\135\\360\\164\\040\\361\\036\\362\\300\\361\\066\\360\\111"
+static const char ko_xset_r4[] = "\xF0\x7C\xF0\x60\xFF\x00";
+static const char ko_xset_def[] = "\xF0\x46\xF1\x99\xFF\x00";
+static const char ko_xset_gen[] = "\xF3\xB2\xF1\xC5\xFF\x00";

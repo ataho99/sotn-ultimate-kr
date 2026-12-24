@@ -1520,7 +1520,7 @@ block_159:
     /* G-021: re-apply Genya when the game overwrote alucard CLUT slots. */
     if (MOD_ALU_GENYA()) {
         for (i = 1; i < 16; i++) {
-            if (i == 6 || i == 7 || i == 10) {
+            if (i >= 6 && i <= 10) { // G-031: the cloak's four and slot 10 are the game's
                 continue;
             }
             if (g_Clut[1][i] != g_GenyaPal[i]) {

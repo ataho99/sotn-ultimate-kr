@@ -14,14 +14,14 @@ extern s32 D_8013784C; // menu.c: 1 = grey text
 
 typedef void (*KoDrawFn)(const char**, const s32*, const s32*, s32, MenuContext*);
 static const char* const g_SysOptLabelKo[ROWS] = {
-    ko_xset_r0, ko_xset_r1, ko_xset_r2, ko_xset_r3, ko_xset_c0, ko_xset_c1,
+    ko_xset_r0, ko_xset_r1, ko_xset_r2, ko_xset_r3, ko_xset_r4, ko_xset_c0, ko_xset_c1,
     ko_xset_c2, ko_xset_c3, ko_xset_c4, ko_xset_c5, ko_xset_c6, ko_xset_c7,
     ko_xset_c8, ko_xset_c9, ko_xset_a0, ko_xset_a1, ko_xset_a2, ko_xset_a3,
     ko_xset_a4, ko_xset_a5, ko_xset_a6, ko_xset_a7};
 // as the option names: PS1, Saturn (new: 새턴), PSP, JP (never shown), STN, OFF, ON
-static const char* const g_SysOptNameKo[7] = {
+static const char* const g_SysOptNameKo[9] = {
     ko_xset_ps1, ko_xset_sat, ko_xset_psp, ko_xset_psp,
-    ko_xset_stn, ko_xset_off, ko_xset_on};
+    ko_xset_stn, ko_xset_off, ko_xset_on, ko_xset_def, ko_xset_gen};
 
 // the choice shown: the one whose bits match (else the first)
 static s32 SysOptCur(const SysOptRow* row) {

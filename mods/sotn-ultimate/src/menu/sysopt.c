@@ -131,12 +131,13 @@ __asm__(".text\n"
 #define VALUE_DX MOD_SYS_VALUE_DX
 
 #if !defined(MOD_SYSOPT_KO) /* 095_39: the English labels are only drawn by the non-KO path; the KO build has its own (g_SysOptLabelKo) */
-static const char g_SysOptName[7][8] = {
+static const char g_SysOptName[9][8] = {
     _S("PS1"), _S("Saturn"), _S("PSP"), _S("JP"),
     _S("STN"), // 0.9.4: the Dub row's "Saturn" overflows its box -> "STN" (index 4)
-    _S("OFF"), _S("ON")};
+    _S("OFF"), _S("ON"), _S("Default"), _S("Genya")};
 static const char* const g_SysOptLabel[ROWS] = {
     _S("Boss Richter"), _S("Boss Maria"), _S("Balance"), _S("Dub"),
+    _S("Costume"),
     // the cheats (all off in a new game; see ModSysOptTick)
     _S("Inf. MP"), _S("Inf. Hearts"), _S("Fast MP regen"), _S("Fast stairs"),
     _S("Full heal"), _S("Invincible"), _S("Inf. HP"), _S("Inf. Gold"),
@@ -163,8 +164,10 @@ static const SysOptRow g_SysOptRows[NOPT] = {
      3,
      {0, MOD_FLAG_JP_DUB, MOD_FLAG_PS1_DUB},
      {2, 4, 0}}, // PSP / STN (was Saturn) / PS1
+    {MOD_FLAG_ALU_GENYA, 2, {0, MOD_FLAG_ALU_GENYA}, {7, 8}}, // G-032
 };
 #define DUB 3
+#define COSTUME 4 // G-032: Default / Genya
 
 // ---- the cheats: popup rows NOPT.. (bit i of g_CheatMask = row NOPT + i on).
 // All off in a new game: the mask is this file's data, loaded zero with each
@@ -212,6 +215,139 @@ static u32 NewFn(s32 slot) {
     return h[slot];
 }
 
+// ---- G-033: Alucard's faces follow the costume loaded. Status menu: VRAM
+// (768, 384), palette 0x150; F_GAME.BIN puts the retail one there at every game
+// load. Dialogue: every stage that has it holds the same pixels: a new stage is
+// searched once for them (none: nothing is done). Genya's are resident; the
+// retail pair is read back from the disc after a change to Default (the menu is
+// open: no music), through the demo keys' file entry and its buffer
+#define FACE_KEY 0xD0
+#define FACE_KEY0 0x0629605E
+#define FACE_KEY1 0x7C7C0102
+#define FACE_CLUT0 0x5B1B5F1B
+#define FACE_CLUT1 0x5AFA5AFA
+#define FACE_BUF ((u8*)0x801E8000) // DEMO_KEY_PTR + the save buffer
+#define FACE_BUF_LEN 0x2800
+extern CdFile g_LbaBinDemokey;
+extern CdFile g_LbaBinAlucard;
+// G-032: the costume whose sprites are in RAM (-1: not asked yet)
+static s32 g_CostumeLoaded = -1;
+static s32 g_FaceMenu = 0; // the menu's face in VRAM: 1 Genya's
+static s32 g_FaceLoad = 0; // the retail pair is being read
+static s32 g_FaceDemoLoc = 0;
+static s32 g_FaceArc = 0; // BIN/ARC_F3.BIN's sector (OFF_BIN_ARC_F3 is not known here): where Genya's sprites were read from
+static s32 g_FaceStage = -1;
+static u32* g_FacePix = 0;
+static u16* g_FaceClut = 0;
+
+static void FaceUnpack(u8* dst, u8* src, s32 n) {
+    u32 v;
+
+    for (; n > 0; n -= 4) {
+        v = src[0] | (src[1] << 8) | (src[2] << 16);
+        src += 3;
+        *dst++ = v & 0x3F;
+        *dst++ = (v >> 6) & 0x3F;
+        *dst++ = (v >> 12) & 0x3F;
+        *dst++ = v >> 18;
+    }
+}
+// n colours at the row of palette clut (128 are sent: whole half row)
+static void FaceColors(u16* clut, u16* src, s32 n) {
+    RECT rect;
+    s32 id = (clut - g_Clut[0]) / COLORS_PER_PAL;
+    u16* dst = clut;
+
+    while (n-- > 0) {
+        *dst++ = *src++;
+    }
+    rect.x = (g_ClutIds[id] & 0x3F) << 4;
+    rect.y = g_ClutIds[id] >> 6;
+    rect.w = 128;
+    rect.h = 1;
+    LoadImage(&rect, (u_long*)clut);
+}
+static void FaceMenu(u16* clut, s32 n) {
+    RECT rect;
+
+    rect.x = 768;
+    rect.y = 384;
+    rect.w = 32;
+    rect.h = 96;
+    LoadImage(&rect, (u_long*)FACE_BUF);
+    FaceColors(&g_Clut[1][0x500], clut, n);
+}
+static void FaceTick(s32 genya) {
+    u8* res = (u8*)MOD_FACE_RES;
+    u32* p;
+    s32 i;
+
+    if (*(u32*)MOD_NEWAREA_BASE != MOD_NEWAREA_MAGIC) {
+        return;
+    }
+    if (g_FaceLoad) {
+        if (g_CdStep != CdStep_None || g_IsUsingCd) {
+            return;
+        }
+        g_FaceLoad = 0;
+        g_LbaBinDemokey.loc = g_FaceDemoLoc;
+        g_LbaBinDemokey.size = 0x2000;
+        FaceMenu((u16*)(FACE_BUF + MOD_FACE_MENU_PIX + MOD_FACE_DLG_PIX), 125);
+        g_FaceMenu = 0;
+        if (g_FacePix && g_FaceClut && g_FacePix[FACE_KEY / 4] != FACE_KEY0) {
+            p = (u32*)(FACE_BUF + MOD_FACE_MENU_PIX);
+            for (i = 0; i < MOD_FACE_DLG_PIX / 4; i++) {
+                g_FacePix[i] = p[i];
+            }
+            FaceColors(g_FaceClut, (u16*)(p + i), 125);
+        }
+        return;
+    }
+    if (genya && !g_ModDub.aluSwap) {
+        g_FaceArc = g_LbaBinAlucard.loc;
+    }
+    if (genya != g_FaceMenu) {
+        if (genya) {
+            FaceUnpack(FACE_BUF, res, MOD_FACE_MENU_PIX);
+            FaceMenu((u16*)(res + (MOD_FACE_MENU_PIX + MOD_FACE_DLG_PIX) * 3 / 4), 64);
+            g_FaceMenu = 1;
+        } else if (g_FaceArc && g_CdStep == CdStep_None && !g_IsUsingCd && !g_ModDub.aluSwap) {
+            g_FaceLoad = 1;
+            g_FaceDemoLoc = g_LbaBinDemokey.loc;
+            g_LbaBinDemokey.loc = g_FaceArc + MOD_ARC_F_LEN / 0x800 - g_LoadOvlIdx * 4;
+            g_LbaBinDemokey.size = FACE_BUF_LEN;
+            g_LoadFile = CdFile_DemoKey;
+            g_CdStep = CdStep_LoadInit;
+            return;
+        }
+    }
+    if (g_GameStep != Play_Default) {
+        return;
+    }
+    if (g_FaceStage != g_StageId) {
+        g_FaceStage = g_StageId;
+        g_FacePix = 0;
+        g_FaceClut = 0;
+        for (p = (u32*)STAGE_PRG_PTR; p < (u32*)0x801DF000; p++) {
+            if (p[0] == FACE_KEY0 && p[1] == FACE_KEY1) {
+                g_FacePix = p - FACE_KEY / 4;
+                break;
+            }
+        }
+        for (i = 0; g_FacePix && i < 0x1000; i += 0x80) {
+            p = (u32*)&g_Clut[2][i];
+            if (p[1] == FACE_CLUT0 && p[2] == FACE_CLUT1) {
+                g_FaceClut = (u16*)p;
+                break;
+            }
+        }
+    }
+    if (genya && g_FacePix && g_FaceClut && g_FacePix[FACE_KEY / 4] == FACE_KEY0) {
+        FaceUnpack((u8*)g_FacePix, res + MOD_FACE_MENU_PIX * 3 / 4, MOD_FACE_DLG_PIX);
+        FaceColors(g_FaceClut, (u16*)(res + (MOD_FACE_MENU_PIX + MOD_FACE_DLG_PIX) * 3 / 4 + 128), 64);
+    }
+}
+
 void ModSysOptTick(void) {
     void (*easy)(ModEasyState*) = (void (*)(ModEasyState*))NewFn(MOD_NEWAREA_SLOT_TICK);
     void (*cheat)(s32) = (void (*)(s32))NewFn(MOD_NEWAREA_SLOT_CHEAT);
@@ -219,6 +355,8 @@ void ModSysOptTick(void) {
     if (easy) {
         easy(&g_EasyState);
     }
+    // (the costume loaded, not the one just picked in the popup: they change together)
+    FaceTick(g_CostumeLoaded < 0 ? MOD_ALU_GENYA() != 0 : g_CostumeLoaded);
     g_ModDub.cheats = 0; // (Richter's / the Marias' cheats, DRA HandlePlay: none in his game)
     if (cheat) {
         cheat(g_CheatMask);
@@ -280,6 +418,10 @@ static s32 SysOptLocks(void) {
     if (g_StageId == STAGE_CEN) {
         locks |= 1 << DUB;
     }
+    // Costume (G-032): not while a scene has control or he is transformed
+    if (g_CutsceneHasControl || (g_Player.status & PLAYER_STATUS_TRANSFORM)) {
+        locks |= 1 << COSTUME;
+    }
     // Boss Maria / Boss Richter: the version goes with the overlay loaded
     // (cd.c: CEN or CENP.BIN for her, BO6 or BO6RIC2.BIN for him), so a
     // change inside that area would only show after the next load: locked
@@ -327,6 +469,7 @@ static void PopReset(MenuContext* pop) {
 // next area load (its bank goes with the CEN / CENP overlay loaded, which
 // Boss Maria may have changed since)
 static void SysOptBanks(void) {
+    s32 genya = MOD_ALU_GENYA() != 0;
     s32 off = MOD_FIELD_JP_BANKS() && OFF_BIN_JP_SD ? OFF_BIN_JP_SD - 0x610D
               : MOD_FIELD_PSP_BANKS()               ? OFF_BIN_ALK_PSP - 0x610D
                                                     : 0;
@@ -334,6 +477,17 @@ static void SysOptBanks(void) {
         g_StageDubOld && (g_StageDubOld - 1) != (MOD_STATUS_FLAGS & DUB_BITS) &&
         g_StageId != STAGE_CEN;
 
+    if (g_CostumeLoaded < 0) {
+        g_CostumeLoaded = genya;
+    }
+    // a new costume: his sprites alone, then its palette (cd.c, CdCallback_Ric)
+    if (g_CostumeLoaded != genya && g_CdStep == CdStep_None && !g_IsUsingCd) {
+        g_CostumeLoaded = genya;
+        g_ModDub.aluSwap = 1;
+        g_LoadFile = CdFile_AlucardPrg;
+        g_CdStep = CdStep_LoadInit;
+        return;
+    }
     if (g_LbaSdAlkVh.nextCdFileType != CdFile_NoNext &&
         g_LoadFile != CdFile_4) {
         g_LbaSdAlkVh.nextCdFileType = CdFile_NoNext; // (the chain moved on)

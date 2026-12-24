@@ -436,7 +436,9 @@ if [ -n "$dpad" ]; then
         exit 1
     fi
     # KO trial: report-only (do NOT sed the tracked MOD_DATA_PAD define).
-    echo "KO trial: check wants MOD_DATA_PAD -> $dpad (not applied, report only)"
+    bash mods/sotn-ultimate/tools/check_dra_layout.sh || true
+    echo "KO trial: DRA data changed size (check wants MOD_DATA_PAD -> $dpad): the sound tables would move, stop here" >&2
+    exit 1
 fi
 if bash mods/sotn-ultimate/tools/check_dra_layout.sh | grep -q "FAIL dra_DATA_END"; then
     bash mods/sotn-ultimate/tools/check_dra_layout.sh || true
@@ -450,7 +452,9 @@ if [ -n "$pad" ]; then
         exit 1
     fi
     # KO trial: report-only (do NOT sed the tracked MOD_DRA_PAD define).
-    echo "KO trial: check wants MOD_DRA_PAD -> $pad (not applied, report only)"
+    bash mods/sotn-ultimate/tools/check_dra_layout.sh || true
+    echo "KO trial: check wants MOD_DRA_PAD -> $pad: stop here (build_autopad.sh sets it), the last check would refuse the disc" >&2
+    exit 1
 fi
 # The KO renderer only exists with -DMOD_KO in every DRA TU.
 # A silent no-MOD_KO link hangs the menu: abort here, not at the emulator.
@@ -621,12 +625,12 @@ PYEOF
 # KO_8P.BIN (equipment-name 8px block, 2 sectors) spliced
 # into the 17d3 zero tail at LBA 0x492CA (after the 58-sector EXE at
 # 0x49290-0x492C9; readback-asserted, emu-verified -- not manifest-packed).
-# Source: P4시험/ko_8p_block_250.bin (gen_ko_8p.py v246 = 371 cells, + gen_ko_8p_ext.py: v247 385 cells (+ the Extra settings popup 14) -> v248 390 cells (+ 추 U R O F: 추가 설정 row, SATURN, ON/OFF); 371 cells = the 283-cell block 243 [260H + 8 name-ASCII + 15
+# Source: P4시험/ko_8p_block_251.bin (gen_ko_8p.py v246 = 371 cells, + gen_ko_8p_ext.py: v247 385 cells (+ the Extra settings popup 14) -> v248 390 cells (+ 추 U R O F: 추가 설정 row, SATURN, ON/OFF); 371 cells = the 283-cell block 243 [260H + 8 name-ASCII + 15
 # desc-ASCII reserve; Mgalmuri8 @8px, 1:1, sha-pinned).
 python3 - <<'PYEOF'
 import hashlib, io
-b = io.open(__import__('os').environ['KO_WK'] + '/P4시험/ko_8p_block_250.bin', 'rb').read()
-assert hashlib.sha256(b).hexdigest() == '9953bedeba6b547ff733d71dae3d7b89f9d583198e33a878fd743e35e5d2b738', hashlib.sha256(b).hexdigest()
+b = io.open(__import__('os').environ['KO_WK'] + '/P4시험/ko_8p_block_251.bin', 'rb').read()
+assert hashlib.sha256(b).hexdigest() == '069f3ba9cdce0d8b59384426efd3372d9252f0e23b62551d65b82e7bf48b7354', hashlib.sha256(b).hexdigest()
 assert len(b) <= 4096, len(b)
 open('build/us/KO_8P.BIN', 'wb').write(bytes(b) + bytes(4096 - len(b)))
 print('KO_8P.BIN: block %d -> 4096 (2 sectors)' % len(b))
@@ -884,7 +888,7 @@ sheet = bytes.fromhex('f080f05ef046f067f052f141f1ab f081f0abf1ccf0a9f0b0f0caf071
 # 67B + 1B compiler NUL = 104B. Sheet starts at +36 (KO_STR_BASE+36).
 assert ro[:34] == exp and ro[34:36] == bytes(2) and ro[36:103] == sheet and ro[103:] == bytes(1) and len(ro) == 104, (ro.hex(), len(ro))
 ro = ro + bytes(104 - len(ro))
-assert arc_size == 57344, arc_size
+assert arc_size == 65536, arc_size
 assert eq_base == 0x8009F500 and eq_size == 0xB00, (hex(eq_base), hex(eq_size))
 assert len(raw) + len(blob) + len(ro) == 24280, (len(raw), len(blob), len(ro))
 gap_end = eq_base - 0x80099000  # 25856: tail base offset in ARC (RAM 0x8009F500)
@@ -954,15 +958,23 @@ img = img + tail
 KO_BUNDLE = 'src/dra/gen/us/ko_jp_bundle.bin'
 bundle = open(KO_BUNDLE, 'rb').read()
 assert 1 <= len(bundle) <= 2048, len(bundle)
-KO_8PBLK = __import__('os').environ['KO_WK'] + '/P4시험/ko_8p_block_250.bin'
+KO_8PBLK = __import__('os').environ['KO_WK'] + '/P4시험/ko_8p_block_251.bin'
 blk8 = open(KO_8PBLK, 'rb').read()
-assert hashlib.sha256(blk8).hexdigest() == '9953bedeba6b547ff733d71dae3d7b89f9d583198e33a878fd743e35e5d2b738', hashlib.sha256(blk8).hexdigest()
+assert hashlib.sha256(blk8).hexdigest() == '069f3ba9cdce0d8b59384426efd3372d9252f0e23b62551d65b82e7bf48b7354', hashlib.sha256(blk8).hexdigest()
 assert len(blk8) <= 4096, len(blk8)
 img = img + bytes(bundle) + bytes(2048 - len(bundle)) + bytes(blk8) + bytes(4096 - len(blk8))
 # 099b: blocks 17-18 = the new resident area's first two sectors (cd.c's copy puts them at 0x801F3000 / 0x801F3800: KO_8P_BASE + 0x1000); header + code, zero padded
 newarea = open('build/us/mod/newarea/newarea.bin', 'rb').read()
 assert 32 < len(newarea) <= 22528 and newarea[:4] == bytes.fromhex('31524f4b'), len(newarea) # 3877: eleven sectors (blocks 17-27 -> 0x801F3000..0x801F87FF; was eight, 100)
 img = img + newarea + bytes(22528 - len(newarea))
+# G-033: blocks 28-31 (0x801F8800..0x801FA7FF, MOD_FACE_RES) = Genya's faces: menu 64x96, dialogue 48x72, 6 bits a pixel, then 64 colours each
+_gf = __import__('json').load(open(__import__('os').environ['KO_WK'] + '/genya_face.json')); _gb = b''
+for _k in ('menu_genya', 'dialogue_genya'):
+    _p = bytes.fromhex(_gf[_k]['pix']); assert max(_p) < 64 and len(_p) % 4 == 0, (_k, max(_p))
+    _gb += b''.join((_p[_i] | _p[_i + 1] << 6 | _p[_i + 2] << 12 | _p[_i + 3] << 18).to_bytes(3, 'little') for _i in range(0, len(_p), 4))
+_gb += b''.join(bytes.fromhex(_gf[_k]['clut'])[:128] for _k in ('menu_genya', 'dialogue_genya'))
+assert len(_gb) == 4608 + 2592 + 256, len(_gb)
+img = img + _gb + bytes(8192 - len(_gb))
 assert len(img) == arc_size, (len(img), arc_size)
 # 094_12 Sound Mode text (gen_ko_sound.py): strings live in the A-gap zero runs (resident from the title on), SEL only holds
 # their addresses (SEL has no room). Every run must still be zero (nothing else uses it).
@@ -1020,7 +1032,7 @@ python3 - <<'PYEOF'
 import struct
 exe, arc = 'build/us/main.exe', 'build/us/ARC_KO.BIN'
 blob = open(arc, 'rb').read()
-assert len(blob) == 57344, (arc, len(blob))
+assert len(blob) == 65536, (arc, len(blob))
 blob34 = blob[:34816]  # 099: the 17-sector part (the new area's sector is appended last)
 b = bytearray(open(exe, 'rb').read())
 tsize = struct.unpack('<I', b[0x1C:0x20])[0]
@@ -1065,6 +1077,18 @@ elif len(b) == 620544 and tsize == 0x97000:
     struct.pack_into('<I', b, 0x1C, 0x91800)
     open(exe, 'wb').write(bytes(b))
     print('main.exe: 3877 rerun, folded back to 598016 / t_size 0x91800')
+elif len(b) == 624640 and tsize == 0x98000:
+    # G-033, its first form (+2 sectors, tail 61440 B): fold back the same way
+    b = b[:-61440] + blob34
+    struct.pack_into('<I', b, 0x1C, 0x91800)
+    open(exe, 'wb').write(bytes(b))
+    print('main.exe: G-033 rerun, folded back to 598016 / t_size 0x91800')
+elif len(b) == 628736 and tsize == 0x99000:
+    # G-033 rerun (+4 sectors, tail 65536 B)
+    b = b[:-65536] + blob34
+    struct.pack_into('<I', b, 0x1C, 0x91800)
+    open(exe, 'wb').write(bytes(b))
+    print('main.exe: G-033 rerun (15 sectors), folded back to 598016 / t_size 0x91800')
 else:
     assert False, (len(b), hex(tsize))
 # 100 / 3877: the tail grows by the new resident area's sectors (eleven since 3877): 598016 -> 620544, t_size 0x91800 -> 0x97000
@@ -1072,13 +1096,9 @@ b = bytearray(open(exe, 'rb').read())
 tsize = struct.unpack('<I', b[0x1C:0x20])[0]
 if len(b) == 598016 and tsize == 0x91800:
     b = b[:-34816] + blob
-    struct.pack_into('<I', b, 0x1C, 0x97000)
+    struct.pack_into('<I', b, 0x1C, 0x99000)
     open(exe, 'wb').write(bytes(b))
-    print('main.exe: 3877 tail +11 sectors (620544, t_size 0x97000)')
-elif len(b) == 620544 and tsize == 0x97000:
-    b = b[:-57344] + blob
-    open(exe, 'wb').write(bytes(b))
-    print('main.exe: 3877 tail refreshed (620544, t_size 0x97000)')
+    print('main.exe: tail +15 sectors (628736, t_size 0x99000)') # 3877: eleven, G-033: + the four of Genya's faces
 else:
     assert False, ('099 tail', len(b), hex(tsize))
 open('build/us/DUMMY.BIN', 'wb').write(bytes(563200))  # 275 sectors = retail SLUS's size: it holds SLUS's old slot, so the files after it keep their LBA (SLUS itself is last now, any size; 099's +1 sector there moves nothing)
@@ -1097,6 +1117,10 @@ python3 mods/sotn-ultimate/tools/patch_exe_r1.py --restore
 # Richter in the coat in the endings: build/us/SELRIC2.BIN (SEL.BIN + the
 # RIC2 art); made again below from the final SEL
 (cd mods/sotn-ultimate/tools && python3 build_selric2.py)
+# TOP was relinked above, after the first --apply: fill its PSP copies now, not only after make disk
+[ "$MOD_PSP_DUB" != 1 ] || python3 mods/sotn-ultimate/tools/psp_script.py --apply
+# what the overlays hold after every patch above; compared below, after make disk
+sha1sum build/us/*.BIN > build/us/before_disk.sha1
 quiet make disk
 if [ "$(sha1sum include/lba_us.h)" != "$LBA_BEFORE" ]; then
     if [ -z "${MOD_BUILD_RERUN:-}" ]; then
@@ -1118,6 +1142,18 @@ if [ "$MOD_PSP_DUB" = 1 ]; then
     fi
     python3 mods/sotn-ultimate/tools/psp_script.py --check
     python3 mods/sotn-ultimate/tools/prologue_scroll.py --check
+fi
+# make disk may also relink an overlay with an area name card (seen on ST0, depending on file times): put the
+# Korean cards back, remake the image, and stop unless all of them are Korean
+out=$(python3 mods/sotn-ultimate/tools/gen_ko_cards.py)
+echo "$out"
+if echo "$out" | grep -q "(spliced)"; then
+    VERSION=us quiet ./sotn.sh disk
+fi
+out=$(python3 mods/sotn-ultimate/tools/gen_ko_cards.py --check)
+if echo "$out" | grep -q "(spliced)" || ! echo "$out" | grep -q "(already Korean)"; then
+    echo "FAIL area name cards are not Korean on the disc" >&2
+    exit 1
 fi
 # 3877: SEL's zero-filled bss tail runs past 0x801E0000 (the map blueprint buffer): fill it with the blueprint's own top bytes
 # so loading SEL restores them (patch_sel_maptail.py). After the last SEL patch, before SELRIC2 is made from it.
@@ -1141,6 +1177,14 @@ echo "$out"
 if echo "$out" | grep -q changed; then
     VERSION=us quiet ./sotn.sh disk
 fi
+# make disk relinks some overlays, which drops what was patched into them after the link. SEL, SELRIC2 and DRA are patched
+# again above; any other file that no longer holds what it held before make disk lost a patch
+lost=$(sha1sum -c --quiet build/us/before_disk.sha1 2>/dev/null | sed 's/: .*//' | grep -vE '/(SEL|SELRIC2|DRA)\.BIN$' || true)
+if [ -n "$lost" ]; then
+    echo "FAIL changed by make disk and not patched again: $(echo $lost)" >&2
+    exit 1
+fi
+echo "OK   make disk: the patched files are as they were ($(wc -l < build/us/before_disk.sha1) files)"
 # Raw-copied XA sectors keep retail addresses; fix them or music/voices break
 python3 mods/sotn-ultimate/tools/fix_sector_headers.py build/sotn.us.bin
 # cd.c's / SEL's literal sector numbers (not from lba_us.h) vs the image

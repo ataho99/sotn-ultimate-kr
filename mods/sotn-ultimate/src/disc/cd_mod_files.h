@@ -200,24 +200,35 @@ static void ModRicCostumeApply(void) {
 }
 // W-007: Genya costume palette. Alucard palette id 0x100 is
 // g_Clut[1][0..15]; slots 6,7 are rewritten by the game every frame, so they
-// are left alone (both in RAM and in VRAM). No-op when Genya is off: the
-// default Alucard palette is already in place from F_GAME's load.
+// are left alone (both in RAM and in VRAM). Genya off: the retail row goes
+// back, if Genya's was put there before (G-032: a costume change, or a Genya
+// game earlier this session: D_800DB1F4 is resident).
+static const u16 g_AluPal[16] = {
+    0x0000, 0x8421, 0x84AB, 0x8D2F, 0x91D6, 0x929B, 0x994A, 0xA5CE,
+    0x8421, 0x9CE7, 0x0000, 0x98A5, 0xA94A, 0xBE2E, 0xC2F7, 0xF39C};
 extern u16 D_800DB1F4[0xE0];
 void ModGenyaApply(void) {
+    const u16* pal = g_GenyaPal;
     s32 i;
     u16 row[16];
     RECT rect;
 
     if (!MOD_ALU_GENYA()) {
-        return;
+        if (D_800DB1F4[1] != g_GenyaPal[1]) {
+            return;
+        }
+        pal = g_AluPal;
     }
     for (i = 0; i < 16; i++) {
-        if (i == 6 || i == 7) {
+        // G-031: slots 6-9 are the cloak's (lining, outside) and slot 10 has
+        // its own writer (func_801092E8 and the 0x17 glow). The Genya sprites
+        // use none of the five, so whatever the game puts there never shows.
+        if (i >= 6 && i <= 10) {
             row[i] = g_Clut[1][i];
         } else {
-            row[i] = g_GenyaPal[i];
-            g_Clut[1][i] = g_GenyaPal[i];
-            D_800DB1F4[i] = g_GenyaPal[i];
+            row[i] = pal[i];
+            g_Clut[1][i] = pal[i];
+            D_800DB1F4[i] = pal[i];
         }
     }
     rect.x = (g_ClutIds[0x100] & 0x3F) << 4;
