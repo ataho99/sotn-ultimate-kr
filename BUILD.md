@@ -6,10 +6,10 @@
 
 | 대상 | 값 |
 |---|---|
-| 결과 이미지 `SOTN_Ultimate_v1.5_KR_v0.9.5j.bin` (한글판 v0.9.5j · 이전 0.9.5i 는 sha1 `1296e9923b51309b48b981855c38ae03d7b5d41f`) | sha1 `bea43af1d823f1276d3965c178bd2e91da0aa41f` · 706,126,848B · 300,224섹터 |
-| 델타 `u2c_to_t45.vcdiff` (xdelta 3.2.2, `-9`, 보조 압축 없음 `-S none`) | 3,414,113B |
-| 꾸러미 합계 (델타 + 표·지문 6종) | 5,382,673B |
-| 웹 패처 `docs/index.html` | sha1 `be9e983752dbffdc0ccb4e8515472384a65e4ac0` · 7,227,471B |
+| 결과 이미지 `SOTN_Ultimate_v1.5_KR_v0.9.5k.bin` (한글판 v0.9.5k · 이전 0.9.5j 는 sha1 `bea43af1d823f1276d3965c178bd2e91da0aa41f`) | sha1 `63e4d5f47f689a0d90967ba53ef974db0eb20408` · 706,418,496B · 300,348섹터 |
+| 델타 `u2c_to_t45.vcdiff` (xdelta 3.2.2, `-9`, 보조 압축 없음 `-S none`) | 5,561,295B |
+| 꾸러미 합계 (델타 + 표·지문 6종) | 7,529,987B |
+| 웹 패처 `docs/index.html` | sha1 `b01830be1296bc69865fd8d132f93494c40553d2` · 7,831,486B |
 | 바탕 재료 1 (얼티밋 공식 v1.5) | 715,485,456B · 304,203섹터 · md5 `bff57a70f92e84b0812b57a85450c35c` · sha1 `aa57e6ed98238039c69360b6d8be554ddd9fe7e0` · crc32 `2fc60a99` |
 | 재료 2 (일본 PS1 v1.2) T1 | 545,440,560B · 231,905섹터 · sha1 `e6bcec4d2b150db09352d1ccaccff8ceebeddcf5` |
 | 재료 2 T2 (ape) | 29,138,516B · sha1 `c027bd93b557481f41a64b7d2f247769d05f5f71` |

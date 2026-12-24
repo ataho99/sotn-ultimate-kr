@@ -1,16 +1,16 @@
-# SOTN Ultimate 한국어화 — v0.9.5j 베타
+# SOTN Ultimate 한국어화 — v0.9.5k 베타
 
 [SOTN Ultimate](https://github.com/renanbianchi/sotn-ultimate)에 한국어를 넣는 비공식 포크입니다. 원작자의 작업이 아닙니다. 계획은 [ROADMAP.md](ROADMAP.md) 에 있습니다.
 
 게임 플레이와 원판의 느낌은 그대로 두고, 번역과 함께 원판에 있었을 법한 것만 더합니다. 새로 넣는 메뉴·화면도 원판 그림 조각과 화면 틀을 다시 써서 만듭니다.
 
-A fork of SOTN Ultimate that adds Korean; gameplay and look stay as in the original, and additions reuse the game's own art and screens. **v0.9.5j (beta, built on Ultimate v1.5)** is installed from a single web page — you supply your own discs; this repository and the page contain no game data. The original mod is by renanbianchi; this fork is unofficial.
+A fork of SOTN Ultimate that adds Korean; gameplay and look stay as in the original, and additions reuse the game's own art and screens. **v0.9.5k (beta, built on Ultimate v1.5)** is installed from a single web page — you supply your own discs; this repository and the page contain no game data. The original mod is by renanbianchi; this fork is unofficial.
 
 **웹 패처: https://ataho99.github.io/sotn-ultimate-kr/** (크롬·엣지 최신판, 설치 없음 · GitHub Pages 는 `ko` 브랜치의 `docs/` 폴더에서 게시)
 
-> 0.9.5j 는 0.9.5i 의 다음 판입니다(도서카드와 워프 방에서 여는 워프 지도, 하이점프 뒤 2단 점프 초기화, 가짜 보스 셋의 체력, 지역 이름 표시). 0.9.5i 를 이미 만드셨다면 릴리스의 xdelta 파일 하나로 갱신하거나, 웹 패처로 새로 만드세요.
+> 0.9.5k 는 0.9.5j 의 다음 판입니다(알루카드 의상 「겐야」, 홀더에 둔 도서카드의 워프 지도, 「악마성 최상부」 이름, 샤프트·엔딩 대사 세 곳). 0.9.5j 를 이미 만드셨다면 릴리스의 xdelta 파일 하나로 갱신하거나, 웹 패처로 새로 만드세요.
 >
-> 0.9.5i 보다 앞선 판을 쓰던 분은 웹 패처로 새로 만드세요. xdelta 파일은 바로 앞 판에서 올리는 용도입니다.
+> 0.9.5j 보다 앞선 판을 쓰던 분은 웹 패처로 새로 만드세요. xdelta 파일은 바로 앞 판에서 올리는 용도입니다. 바탕 이미지는 얼티밋 공식 v1.5 여야 합니다(새로 나온 v1.6 은 아직 안 됩니다).
 
 **[💖 후원](https://litt.ly/smash99)** — 작업 후원입니다. 게임 파일은 배포하지 않습니다.
 
@@ -35,18 +35,19 @@ A fork of SOTN Ultimate that adds Korean; gameplay and look stay as in the origi
 | 준비 · 원작 재현 · 조사 · 설계 · 한글 출력 시험 (P0–P4) | 완료 — 원작 v1.4 기준 |
 | 원문 추출 · 용어집 (P5) | 완료 — 원문 1,715행, 용어는 일본판 기준 |
 | 번역 · 삽입 (P6) | 완료(v0.9 범위) — 메뉴·장비·아이템·유물·주문·대사·저장 문구 한글 |
-| **배포 (P7)** | **v0.9.5j 베타** — 웹 패처(재료 검사 → 조립 → 지문 확인) |
+| **배포 (P7)** | **v0.9.5k 베타** — 웹 패처(재료 검사 → 조립 → 지문 확인) |
 | 얼티밋 업데이트 반영 (P8) | 진행 중 — 얼티밋 v1.5 반영 |
 
 - 번역은 원문에서 새로 했습니다. 기존 PS1 한글패치 문장은 쓰지 않았고, 제작진은 크레딧에 「참고」로 밝힙니다.
 - 글꼴: [MGalmuri](https://github.com/MonadABXY/mgalmuri-font)(OFL) · [Galmuri](https://github.com/quiple/galmuri)(OFL) · 그림 속 한글(지역 이름 카드 새 그림)은 코트라 손글씨체(KOTRA). 타이틀 아래 두 줄(영문·숫자)은 성곡체 — 국민대학교.
 - 작업 브랜치: `ko` · 얼티밋 업데이트 반영 브랜치: `sotn-ultimate`
 
-### 0.9.5 공개 뒤에 더한 것 (0.9.5a ~ 0.9.5j)
+### 0.9.5 공개 뒤에 더한 것 (0.9.5a ~ 0.9.5k)
 
 | 항목 | 내용 |
 |---|---|
-| 워프 지도 | 매지컬 티켓(도서카드)을 쓰거나 워프 방에서 ↑ 를 누르면 성 지도가 열립니다. 티켓은 도서관과 가 본 워프 방, 워프 방에서는 가 본 워프 방 중에서 고릅니다. 방향키로 고르고 ○ · □ 로 결정, 취소는 없습니다. 도착은 원래 워프처럼 게이트에서 |
+| 알루카드 의상 「겐야」 | 메뉴의 설정 → 추가 설정 → 의상에서 기본 / 겐야를 고릅니다. 놀다가 바꿔도 되고 새 게임을 시작할 때 고를 수도 있습니다. 옷과 메뉴 얼굴, 대화 얼굴이 함께 바뀌고 저장에 남습니다 |
+| 워프 지도 | 매지컬 티켓(도서카드)을 쓰거나 워프 방에서 ↑ 를 누르면 성 지도가 열립니다. 손에 들었든 홀더에 두었든 티켓은 도서관과 가 본 워프 방, 워프 방에서는 가 본 워프 방 중에서 고릅니다. 방향키로 고르고 ○ · □ 로 결정, 취소는 없습니다. 도착은 원래 워프처럼 게이트에서 |
 | 하이점프 | ↑ + 백대시 버튼, 공중에서도 가능. 하이점프를 할 때마다 2단 점프를 다시 쓸 수 있습니다 |
 | 지역 이름 | 지역에 들어올 때마다 나옵니다 |
 | 보스 | 데스 1형태와 가짜 랄프 · 그랜트 · 사이파의 체력을 올렸습니다 |
@@ -75,7 +76,7 @@ v0.9.3 대비 주요 항목입니다.
 
 ---
 
-# 한글판 v0.9.5j 사용·제작 안내
+# 한글판 v0.9.5k 사용·제작 안내
 
 
 ## ⚠ 법적 고지
@@ -90,7 +91,7 @@ v0.9.3 대비 주요 항목입니다.
 1. **재료를 준비합니다.** 아래 「재료」 표의 고정 이름 파일 5개를 한 폴더에 둡니다. 전부 필수이고, 판본이 다르면 패처가 진행하지 않습니다.
 2. **웹 패처 페이지를 엽니다.** 크롬·엣지(최신판) 권장 — 그 밖의 브라우저는 지원 대상이 아닙니다.
 3. **재료를 고릅니다**(「폴더 선택」 또는 「파일 선택」) **→ 「한글 이미지 만들기」.** 재료 검사 → 조립 → 결과 지문 확인까지 자동입니다. 실패하면 `REJECT <종류>: <사유>` 가 나옵니다(아래 「리젝트」).
-4. **`SOTN_Ultimate_v1.5_KR_v0.9.5j.bin` 과 `.cue` 를 저장해 같은 폴더에 두고 `.cue` 를 에뮬레이터에서 엽니다.** 저장 뒤 「임시 파일 지우기」를 누르면 브라우저 안의 작업 사본이 지워집니다. 이상한 곳은 이슈로 제보해 주세요.
+4. **`SOTN_Ultimate_v1.5_KR_v0.9.5k.bin` 과 `.cue` 를 저장해 같은 폴더에 두고 `.cue` 를 에뮬레이터에서 엽니다.** 저장 뒤 「임시 파일 지우기」를 누르면 브라우저 안의 작업 사본이 지워집니다. 이상한 곳은 이슈로 제보해 주세요.
 
 ### 재료 (고정 이름 · 왜 필요한가)
 
@@ -243,7 +244,7 @@ PSP 수록판 = 「드라큘라 X 크로니클」 수록판. 이후 이식(한 �
                                    ▼
 [사용자] 재료 5개 ─► 웹 패처 (docs/index.html): 재료 검사 → 조립 → 델타 적용 → 지문 확인
                                    ▼
-                      SOTN_Ultimate_v1.5_KR_v0.9.5j.cue / .bin
+                      SOTN_Ultimate_v1.5_KR_v0.9.5k.cue / .bin
 ```
 
 상세는 `BUILD.md`(제작·검증)와 `ko_patcher/web/README.md`(웹 패처)를 보세요.
