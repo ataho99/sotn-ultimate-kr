@@ -756,7 +756,7 @@ if (typeof self !== 'undefined' && typeof self.onmessage !== 'undefined' && type
       run(msg).catch(function (e) {
         if (e instanceof Reject) post({ t: 'err', text: e.message });
         else {
-          var s = (e && e.name === 'QuotaExceededError') ? '디스크 여유 공간이 부족합니다 (1.5GB 이상 필요).' : String(e && e.message || e);
+          var s = (e && e.name === 'QuotaExceededError') ? '브라우저가 저장할 자리를 내주지 않았습니다. 크롬에서 안 되면 엣지에서 다시 해 주세요. 디스크 자리도 1.5GB쯤 필요합니다.' : String(e && e.message || e);
           post({ t: 'err', text: 'REJECT 오류: ' + s });
         }
       });
