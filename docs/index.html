@@ -109,7 +109,7 @@ table.cls tr.hit td.dt{color:var(--ok)} table.cls tr.bad td.dt{color:var(--bad);
 
 <h2>만드는 법 — 3단계</h2>
 <ol class="steps">
-<li><b>재료 2종 준비</b><small>얼티밋 공식 <b>v1.5</b> 이미지(<a href="https://github.com/renanbianchi/sotn-ultimate/releases/tag/v1.5" rel="noopener">v1.5 릴리스</a>의 builder.html 로 내 디스크에서 제작) + 일본 PS1 월하 v1.2<br>새로 나온 v1.6 이미지는 아직 쓸 수 없습니다</small></li>
+<li><b>재료 2종 준비</b><small>얼티밋 공식 <b>v1.5</b> 이미지(<a href="https://github.com/renanbianchi/sotn-ultimate/releases/tag/v1.5" rel="noopener">v1.5 릴리스</a>의 builder.html 로 내 디스크에서 제작) + 일본 PS1 월하 v1.2 의 트랙 1<br>새로 나온 v1.6 이미지는 아직 쓸 수 없습니다</small></li>
 <li><b>아래 패처에 넣기</b><small>파일을 끌어다 놓으면 무엇인지 알아서 가려냅니다</small></li>
 <li><b>결과 받기</b><small>한글 이미지(.bin/.cue)를 저장해 에뮬레이터로 실행</small></li>
 </ol>
@@ -127,7 +127,7 @@ table.cls tr.hit td.dt{color:var(--ok)} table.cls tr.bad td.dt{color:var(--bad);
 <label class="btn">폴더 선택<input id="fDir" type="file" webkitdirectory></label>
 </div>
 <div class="drop" id="drop">여기로 파일을 끌어다 놓아도 됩니다 (폴더는 「폴더 선택」 사용)</div>
-<p class="note">파일 이름 상관없이 재료 다섯 개를 모두 고르면 됩니다. 각 파일이 무엇인지는 크기와 내용으로 알아냅니다(이름·확장자는 참고만).</p>
+<p class="note">파일 이름 상관없이 재료 세 개를 모두 고르면 됩니다. 일본판은 트랙 1만 있으면 되고, 트랙 2와 cue 는 없어도 됩니다. 각 파일이 무엇인지는 크기와 내용으로 알아냅니다(이름·확장자는 참고만).</p>
 <ul class="need" id="need"></ul>
 <div class="row" style="margin-top:8px"><button id="reset">선택 비우기</button></div>
 <div class="clsw" id="clsw" hidden></div>
@@ -377,8 +377,9 @@ async function loadPkg(b64) {
 var KR_RESULT_SIZES = [706418496, 706112736, 706126848, 706122144]; /* 한글 결과 이미지 크기: v0.9.5 · 0.9.5a · 0.9.5b · 0.9.5c = 706112736, 0.9.5d · 0.9.5e = 706126848, 0.9.5f · 0.9.5g = 706122144, 0.9.5h = 706126848, 0.9.5i = 706126848, 0.9.5j = 706126848, 0.9.5k = 706418496 */
 var KR_RESULT_SHA1 = { '494ea1c5836e8b3b8e073af0c030d4dfa0e1349e': 'v0.9.5', '3948d1e3cbd9f2aebf2d294b77aa0d8cdd91006e': 'v0.9.5a', '9ed31aaba85b1d1c4c50147bbb7e4516b92c3e1e': 'v0.9.5b', '56a8b5bea109dff02e460ec048402189f75a03fd': 'v0.9.5c', 'ec9b5739af6906a16346ee613523aa53c0d5e91c': 'v0.9.5d', '528b6fdcc0cfb07953bce1448c27aa59f7983666': 'v0.9.5e', 'fa012aa20ec0928b1b01bc8fe6c26f51d68fb48d': 'v0.9.5f', '4641b9d5401d48401153191ba9548caf921c8c1a': 'v0.9.5g', '912698921f78cf4c834815ed1c5fa78f1bf27493': 'v0.9.5h', '1296e9923b51309b48b981855c38ae03d7b5d41f': 'v0.9.5i', 'bea43af1d823f1276d3965c178bd2e91da0aa41f': 'v0.9.5j', '63e4d5f47f689a0d90967ba53ef974db0eb20408': 'v0.9.5k' };
 var KR_NOTE = '이건 이전 한글 패치 결과물입니다(재료가 아닙니다). 1번에는 얼티밋 공식 v1.5 원본 이미지를 넣어 주세요.';
-var CLS_KEYS = ['m1_cue', 'm1_bin', 'm2_cue', 'm2_t1', 'm2_t2'];
-var CLS_LABEL = { m1_cue: '1번 cue', m1_bin: '1번 이미지(bin)', m2_cue: '2번 cue', m2_t1: '2번 T1(bin)', m2_t2: '2번 T2(ape)' };
+/* 일본 PS1 은 트랙 1 만 씀(트랙 2 와 cue 는 필요 없음 — 같이 골라도 그냥 넘어감) */
+var CLS_KEYS = ['m1_cue', 'm1_bin', 'm2_t1'];
+var CLS_LABEL = { m1_cue: '1번 cue', m1_bin: '1번 이미지(bin)', m2_t1: '2번 트랙 1(bin)' };
 var CUE_MAX = 65536;
 function baseName(n) { var s = String(n).replace(/\\/g, '/'); return s.slice(s.lastIndexOf('/') + 1); }
 function extOf(n) { var b = baseName(n), i = b.lastIndexOf('.'); return i < 0 ? '' : b.slice(i + 1).toLowerCase(); }
@@ -395,7 +396,7 @@ function cueParse(t) {
 function classifyInfos(infos, fp) {
   var rows = [], cand = {}, i, k, sawKr = false;
   for (i = 0; i < CLS_KEYS.length; i++) cand[CLS_KEYS[i]] = [];
-  var looseBin = [], looseCue = [], looseApe = [];
+  var looseBin = [], looseCue = [];
   var m1Size = fp.m1_sectors * SECT, t1Size = fp.m2_t1_size || 0;
   for (i = 0; i < infos.length; i++) {
     var f = infos[i], ext = extOf(f.name), r = { name: f.name, size: f.size, det: '', how: '', key: null, bad: false };
@@ -404,16 +405,12 @@ function classifyInfos(infos, fp) {
     if (cue) {
       r.cue = cue; r.how = cue.tracks + '트랙, FILE ' + cue.refs.length + '개';
       if (cue.tracks === fp.m1_tracks) cand.m1_cue.push(i);
-      else if (cue.tracks === fp.m2_tracks) cand.m2_cue.push(i);
+      else if (cue.tracks === fp.m2_tracks) r.det = '무시 — 일본 PS1 cue (필요 없음)';
       else { looseCue.push(i); r.det = 'cue (' + cue.tracks + '트랙 — 기대 트랙 수와 다름)'; }
       continue;
     }
     if (ext === 'cue') { r.det = '무시 — cue 확장자지만 내용에 FILE/TRACK 없음'; continue; }
-    if (f.head === 'MAC ' || ext === 'ape') {
-      if (f.size === fp.m2_t2_size) { cand.m2_t2.push(i); r.how = '크기 일치'; }
-      else { looseApe.push(i); r.det = 'ape (크기 ' + f.size + ' — 기대 ' + fp.m2_t2_size + '와 다름)'; }
-      continue;
-    }
+    if (f.head === 'MAC ' || ext === 'ape') { r.det = '무시 — 음악 트랙 (필요 없음)'; continue; }
     if ((fp.result_size && f.size === fp.result_size) || KR_RESULT_SIZES.indexOf(f.size) >= 0) { sawKr = true; r.det = '무시 — 이전 한글 패치 결과 이미지입니다(재료 아님). 1번에는 얼티밋 공식 v1.5 원본 이미지를 넣어 주세요'; continue; }
     if (f.size === m1Size) { cand.m1_bin.push(i); r.how = '크기 일치 (' + fp.m1_sectors + ' 섹터)'; continue; }
     if (t1Size && f.size === t1Size) { cand.m2_t1.push(i); r.how = '크기 일치'; continue; }
@@ -427,8 +424,8 @@ function classifyInfos(infos, fp) {
     var miss = group.filter(function (g) { return cand[g].length === 0; });
     if (miss.length === 1 && loose.length === 1) { cand[miss[0]].push(loose[0]); rows[loose[0]].how = '소거법 — 뒤 검사에서 확인'; }
   }
-  elim(['m1_bin', 'm2_t1'], looseBin); elim(['m1_cue', 'm2_cue'], looseCue); elim(['m2_t2'], looseApe);
-  /* cue 가 둘 이상이면, 고른 bin/ape 이름을 FILE 로 가리키는 쪽만 남김(이름이 달라도 판별 자체엔 영향 없음) */
+  elim(['m1_bin', 'm2_t1'], looseBin); elim(['m1_cue'], looseCue);
+  /* cue 가 둘 이상이면, 고른 bin 이름을 FILE 로 가리키는 쪽만 남김(이름이 달라도 판별 자체엔 영향 없음) */
   function tie(key, by) {
     if (cand[key].length < 2) return;
     var names = by.filter(function (b) { return cand[b].length === 1; }).map(function (b) { return baseName(infos[cand[b][0]].name).toLowerCase(); });
@@ -436,7 +433,7 @@ function classifyInfos(infos, fp) {
     var hit = cand[key].filter(function (j) { return rows[j].cue.refs.some(function (x) { return names.indexOf(x) >= 0; }); });
     if (hit.length === 1) { cand[key].forEach(function (j) { if (j !== hit[0]) rows[j].det = 'cue (' + CLS_LABEL[key] + ' 후보였으나 고른 파일을 가리키지 않아 제외)'; }); cand[key] = hit; }
   }
-  tie('m1_cue', ['m1_bin']); tie('m2_cue', ['m2_t1', 'm2_t2']);
+  tie('m1_cue', ['m1_bin']);
   var map = {}, problems = [], zero = false;
   for (i = 0; i < CLS_KEYS.length; i++) {
     k = CLS_KEYS[i];
@@ -488,10 +485,6 @@ function checkMaterials(m, fp) {
   log('2번(일본 PS1) T1 지문 확인 중…');
   var h2 = hashFile(m.m2_t1, '2번 T1 지문');
   if (h2 !== fp.m2_t1_sha1) throw rej('지문다름', '2번 T1 sha1 ' + h2.slice(0, 12) + '… != 기대 ' + fp.m2_t1_sha1.slice(0, 12) + '…. v1.2 판만 받습니다. ' + fp.need.m2_t1);
-  if (m.m2_t2.size !== fp.m2_t2_size) throw rej('지문다름', '2번 T2 크기 ' + m.m2_t2.size + ' != 기대 ' + fp.m2_t2_size + '. v1.2 판만 받습니다. ' + fp.need.m2_t2);
-  var h3 = hashFile(m.m2_t2, '2번 T2 지문');
-  if (h3 !== fp.m2_t2_sha1) throw rej('지문다름', '2번 T2 sha1 != 기대. v1.2 판만 받습니다. ' + fp.need.m2_t2);
-  if (countTracks(m.m2_cue) !== fp.m2_tracks) throw rej('지문다름', fp.files.m2_cue + ' 트랙 수 != 기대 ' + fp.m2_tracks + '. v1.2 판만 받습니다. ' + fp.need.m2_cue);
 }
 
 /* ---------- 동기 핸들 쓰기 ---------- */
@@ -791,7 +784,7 @@ if (typeof module !== 'undefined') module.exports = { Sha1: Sha1, adler32: adler
 (function () {
   var NEED = [
     ['m1_bin', '1번 — 얼티밋 공식 v1.5 이미지 (.bin)'], ['m1_cue', '1번 — 얼티밋 공식 v1.5 cue (1트랙)'],
-    ['m2_cue', '2번 — 일본 PS1 v1.2 cue (2트랙)'], ['m2_t1', '2번 — 일본 PS1 v1.2 T1 (.bin)'], ['m2_t2', '2번 — 일본 PS1 v1.2 T2 (.ape)']
+    ['m2_t1', '2번 — 일본 PS1 v1.2 트랙 1 (.bin)']
   ];
   var $ = function (id) { return document.getElementById(id); };
   var files = new Map(), worker = null, busy = false, urls = [];

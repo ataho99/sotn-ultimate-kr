@@ -98,7 +98,7 @@ v0.9.3 대비 주요 항목입니다.
 | 고정 이름 | 판본 | 왜 필요한가 |
 |---|---|---|
 | `SOTN_Ultimate_v1.5.bin` + `.cue` | 얼티밋 공식 **v1.5**(2026-11-21 릴리스) 결과물, 715,485,456B · 304,203섹터 · bin md5 `bff57a70f92e84b0812b57a85450c35c` · sha1 `aa57e6ed98238039c69360b6d8be554ddd9fe7e0` · crc32 `2fc60a99` | 바탕 이미지. 얼티밋의 공식 빌더 페이지(`builder.html`, [Releases](https://github.com/renanbianchi/sotn-ultimate/releases) 의 v1.5 첨부)에 본인의 PS1 북미·새턴 일본·PSP 북미 디스크를 넣어 직접 만든 것입니다. 지문이 다르면 리젝트 (출처: 얼티밋 v1.5 릴리스 checksums.txt, 재현 빌드 md5 일치) |
-| `SOTN_JP_PS1_v1.2.cue` + `SOTN_JP_PS1_v1.2_T1.bin` + `SOTN_JP_PS1_v1.2_T2.ape` | 일본 PS1 v1.2 (SLPM-86023) · T1 545,440,560B · 231,905섹터 | 1997년 일본 성우 음성으로 PS1 음성 칸을 만듭니다. v1.2 만 받습니다 |
+| `SOTN_JP_PS1_v1.2_T1.bin` | 일본 PS1 v1.2 (SLPM-86023) 의 트랙 1 · 545,440,560B · 231,905섹터 | 1997년 일본 성우 음성으로 PS1 음성 칸을 만듭니다. v1.2 만 받습니다. 트랙 2(음악)와 cue 는 필요 없습니다 |
 
 ### 리젝트 (고정 문구)
 
