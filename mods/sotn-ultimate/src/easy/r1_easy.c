@@ -14,8 +14,11 @@ extern ButtonComboState g_ButtonCombo[];
 extern s32 g_WingSmashButtonCounter;
 extern s32 g_WingSmashButtonTimer;
 extern s32 IsRelicActive(s32 relic);
-extern void SubFollow(void); // newarea_sub.c: the familiars' subtitle follows the familiar
-extern void RmTick(void);    // newarea_rm.c: Richter's / Maria's one-key moves
+// newarea_sub.c, newarea_rm.c: in the language area (its header's third word: RmTick for Richter / the Marias, then SubFollow)
+#define AREA_TICK()                                                            \
+    if (((u32*)MOD_NEWAREA_BASE)[0] == MOD_NEWAREA_MAGIC) {                    \
+        ((void (**)(void))MOD_NEWAREA_BASE)[MOD_NEWAREA_SLOT_TICK]();          \
+    }
 
 // ---- the ring's looks, switchable for the mock-ups (the choice is the user's eye)
 #ifndef RING_SLOW
@@ -70,11 +73,6 @@ void R1Tick(ModEasyState* st) {
     Pad* p = &g_pads[0];
     s32 k, b, hide, add, pr, r1, s;
 
-    if (g_PlayableCharacter != PLAYER_ALUCARD) { // Richter / Maria: their own short tick (the ring, the spells and the slow motion are Alucard's)
-        RmTick();
-        SubFollow();
-        return;
-    }
     pr = p->pressed & ~MOD_EASY_R1; // a real L3 (stick click) is not "R1 held"
     r1 = pr & PAD_R1;
     st->eat &= pr;
@@ -124,7 +122,7 @@ void R1Tick(ModEasyState* st) {
         }
     }
     RingDraw(st, pr);
-    SubFollow();
+    AREA_TICK();
 #if RING_SLOW
     // the slow motion = the frame loop waits RING_SLOW vertical blanks per game frame (VSync(D_8003C73C): all game time, same ratio; the music and
     // the sound effects run on in real time). It stays on while the ring is open and for RING_POST_SLOW game frames after the form changed

@@ -55,7 +55,7 @@ PROFILES = {
         ascii_adv={".": 4, ",": 4, "!": 4},  # KO_ENG_ADV (ko_font_params.h): engtab cells, per-glyph advance (px)
         cell_bytes=23,         # 12 cols x 15 rows 1bpp, 180 bits (KO_GLYPH_12COL on)
         blk_name="ko_glyph_block_mgalmuri12_v14h.bin",  # v14g + 6 Hangul cells F3F8..F3FD (꿀낄뎌떤앉픔, song subtitles; gen_ko_glyph_h.py)
-        map_name="ko_glyph_map_v14h.tsv",
+        map_name="ko_glyph_map_v14j.tsv",
     ),
 }
 ACTIVE = os.environ.get("KO_FONT_PROFILE", "mgalmuri12")
@@ -83,3 +83,6 @@ def norm(s):
 
 def text_px_norm(s):
     return text_px(norm(s))
+
+# the 8px glyph plate (KO_WK/P4시험): every tool reads the name here, the count from the file; mod/ko_opt_txt.h KO_8P_COUNT is checked against it
+PLATE = "ko_8p_block_252.bin"

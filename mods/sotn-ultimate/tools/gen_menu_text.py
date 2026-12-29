@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Saturn port mod: the PSP port's menu text changes the user picked
+"""Saturn port mod: the PSP port's menu text changes the author picked
 (2026-10-24). DRA's tables and strings stay exactly retail (DRA has no room):
 everything is handed to DRA by SEL, which every way into a game passes
 through, in g_ModDub (DRA's dead 4 KB buffers, BSS: no DRA file bytes).
@@ -17,7 +17,7 @@ FOLLOWS THE DUB ROW (PSP text with the PSP and JP dubs, the PS1's with the
 PS1 dub): every PSP string fits in the bytes of the PS1 string it replaces,
 so DRA keeps one copy and writes the chosen bytes over it: SEL leaves both
 versions and each string's DRA address in g_ModDub.text; DRA's
-ModApplyDubText (src/dra/game_handlers.c) writes the chosen one every frame
+ModDubTextApply (src/pause_menu/dub_text.c, the resident) writes the chosen one when the Dub changes
 of play, so a new game, a loaded save and the JP dub all show the right one.
 
 Writes src/st/sel/mod_dub_text.h, and build/us/menu_text.json for
@@ -69,9 +69,8 @@ FIXED = [
 # "Ghost", but retail already has a Ghost (0x09C, the Library one), so the
 # mod calls it "Ghost Skull" (Faerie Scroll + its Library entry No.165,
 # mods/sotn-ultimate/tools/gen_saturn_bestiary.py).
-if re.search(r"^#define MOD_OUTER_WALL_GHOST *$",
-             read_src("include/game.h"), re.M):
-    FIXED.append((2, 0x0B1, 0, "Ghost Skull"))
+# (2026-11-30: the name now comes from the resident module's balance table,
+# src/balance/balance.c: SEL, which holds these fixed strings, had no room)
 
 # --- follows the dub row: (table, index, field, PS1 text, PSP text, kind) --
 # kind: "s" _S name, "c" plain C string
@@ -124,7 +123,7 @@ def main():
     # The old hand-coded KO_DUB_SPANS only matched the hand-written relic bytes (now generated).
     use_ko = bool(os.environ.get("MOD_KO_DUB"))
     for table, idx, field, change in FIXED:
-        if use_ko and table in (2, 3):
+        if use_ko and table in (0, 1, 2, 3):  # (the equipment's too: Natto showed ---- after a file was loaded)
             continue
         old = retail(table, idx, field)
         if isinstance(change, str):
@@ -166,7 +165,7 @@ def main():
         assert lo < 32, (ps1, lo)
         off = idx * STRIDE[table] + field
         dub_rows.append((table | lo << 3, off, hi - lo, ps1 + " -> " + psp))
-        if use_ko and table in (2, 3):
+        if use_ko and table in (0, 1, 2, 3):  # (the equipment's too: Natto showed ---- after a file was loaded)
             dub_rows[-1] = (table | lo << 3, off, 0, ps1 + " -> (KO: no-op)")
             continue  # KO text in DRA: nothing written, nothing to check against retail
         dub_blob += a[lo:hi] + b[lo:hi]
@@ -181,14 +180,14 @@ def main():
            "#define MOD_FIXED_TEXT_COUNT %d" % len(fixed_rows),
            "#define MOD_FIXED_TEXT_SIZE %d // room needed" % sum(r[5] for r in fixed_rows),
            "static const ModFixedTextSrc g_ModFixedTextSrc[] MOD_RO = {"]
-    out += ["    {%d, %d, 0x%04X, %d, %d, %d}, // %s" % r for r in fixed_rows]
+    out += ["    {%d, %d, 0x%04X, %d, %d, %d}, // %s" % r for r in fixed_rows] or ["    {0},"]
     out += ["};", "static const u8 g_ModFixedTextBytes[] MOD_RO = {"]
     out += ["    " + " ".join("0x%02X," % c for c in fixed_blob[i:i + 16])
-            for i in range(0, len(fixed_blob), 16)]
+            for i in range(0, len(fixed_blob), 16)] or ["    0,"]
     out += ["};", "// Following the Dub row: {table | where the PS1 / PSP versions",
             "// start to differ << 3, pointer offset, length of the differing span};",
             "// then per string the span's PS1 bytes, its PSP bytes, written over",
-            "// DRA's string by ModApplyDubText.",
+            "// DRA's string by the resident's ModDubTextApply.",
             "#define MOD_DUB_TEXT_COUNT %d" % len(dub_rows),
             "#define MOD_DUB_TEXT_SIZE %d" % len(dub_blob),
             "static const ModDubTextSrc g_ModDubTextSrc[] MOD_RO = {"]

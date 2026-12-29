@@ -41,7 +41,7 @@ from vab import Vab  # noqa: E402
 
 SECTOR = 2048
 VB_LIMIT = 108240  # vab 3's sound RAM slot: the largest bank the Japanese disc loads there in game (BOSS/RBO7; the US's is 108,048)
-SKIP = {"SD_ZKNO3", "SD_ZKCEN", "SD_ZKTE1", "SD_ZKTE2", "SD_ZKTE3", "SD_ZKTE4"}  # banks a mod tool writes to build/us
+SKIP = {"SD_ZKNO3", "SD_ZKCEN", "SD_ZKTE1", "SD_ZKTE2", "SD_ZKTE3", "SD_ZKTE4", "SD_ZKTE5"}  # banks a mod tool writes to build/us
 # cd.c addresses these retail files by sector (0x610D .. 0x614F): the sector
 # counts of all but the last must not change
 SECTORS_KEPT = {"VAB/SD_ALK.VH", "VAB/SD_ALK.VB", "VAB/SD_RIH.VH",
@@ -52,7 +52,12 @@ MIN_EVIDENCE = 8  # identical samples that must sit at the same tone
 # neigh; the NO3RIDE.BIN banks of Richter's and Maria's games). SD_ZKCEN (Maria's Saturn sounds) and SD_ZKTE1 (the
 # Garden's) hold no US-only tone, SD_ZKTE2-4 are the same on both discs: nothing to graft there.
 MOD_GRAFT = {"SD_ZKNO3"}
-RIDE_PART_SECTORS = 57  # BIN/NO3RIDE.BIN: two parts (VH padded to 4 sectors + VB padded), src/dra/cd.c MOD_NO3RIDE_SECTORS
+# v1.6: NO3's and NP3's banks also hold a loop cache above VB_LIMIT, and the character banks (BIN/NO3RIDE.BIN parts 0-7,
+# builder/node/char_banks.ts) are copies of them: the Japanese voices go in first (--entrance, right before
+# builder/node/entrance_cache.ts), so every copy has them; the main run leaves these banks alone.
+ENTRANCE = {"SD_ZKNO3", "SD_ZKNP3"}
+NP3_BASE = "mod/ps1jp"  # build/us/mod/ps1jp/SD_ZKNP3.VH/.VB: entrance_cache.ts reads it instead of the disc's
+RIDE_PART_SECTORS = 57  # BIN/NO3RIDE.BIN as gen_no3_sounds.py leaves it (before the loop cache): two parts (VH padded to 4 sectors + VB padded), src/dra/cd.c MOD_NO3RIDE_SECTORS
 # VAB/SD_MAR.VB may grow (its position is fixed, the files after it up to F_PROLO0 are not used by the mod:
 # BIN/ARC_F.BIN, F_GAME.BIN, F_GAME2.BIN): by MAR_EXTRA_MAX sectors, which build/us/ARC_F.BIN (the retail
 # file cut shorter by as many sectors, written by --arcf after build_sysopt.sh) gives back, so every file after
@@ -368,6 +373,37 @@ def pad_vh_total(vh, vb_len):
     return bytes(vh)
 
 
+def entrance(out, iso, files, R):
+    """NO3's bank, the ride's and NP3's with the Japanese voices, before the loop caches go in (see ENTRANCE)"""
+    used = sfx_used_tones()
+    rep = []
+    for name in ("ST/NO3/SD_ZKNO3", "ST/NP3/SD_ZKNP3"):
+        base = os.path.basename(name)
+        us = Vab(open(os.path.join(R, name + ".VH"), "rb").read(), open(os.path.join(R, name + ".VB"), "rb").read())
+        jp = Vab(iso.read(files[name + ".VH"]), iso.read(files[name + ".VB"]))
+        src, dst = us, os.path.join(out, NP3_BASE)
+        if base in MOD_GRAFT:
+            src, dst = Vab(open(os.path.join(out, base + ".VH"), "rb").read(), open(os.path.join(out, base + ".VB"), "rb").read()), out
+        vh0 = len(src.write()[0])
+        new, changed, kept = fit(src, jp, VB_LIMIT, used, bank_vab(name), tone_samples(us), TRIM.get(base))
+        if new is None or not changed:
+            sys.exit("gen_ps1jp_banks: %s does not fit %d bytes" % (base, VB_LIMIT))
+        vh, vb = new.write()
+        assert len(vh) == vh0, base
+        assert_vab_total(name, vh, vb)
+        os.makedirs(dst, exist_ok=True)
+        open(os.path.join(dst, base + ".VH"), "wb").write(vh)
+        open(os.path.join(dst, base + ".VB"), "wb").write(vb)
+        r = {"file": name, "tones_replaced": changed, "tones_kept_us": sorted(kept), "vb": len(vb)}
+        if base in MOD_GRAFT:
+            r["ride"] = graft_ride(out, us, jp, used, bank_vab(name))
+            # entrance_cache.ts reads the ride's VB with NO3's length
+            assert r["ride"] and r["ride"]["vb"] == len(vb), ("the ride's bank is not NO3's size", r["ride"], len(vb))
+        rep.append(r)
+        print("ps1jp entrance: %s %d tones, %d kept US, bank %d bytes" % (base, changed, len(kept), len(vb)))
+    json.dump(rep, open(os.path.join(out, "ps1jp_entrance.json"), "w"), indent=1)
+
+
 def main():
     args = sys.argv[1:]
     out = os.path.join(ROOT, "build/us")
@@ -401,6 +437,9 @@ def main():
     files = iso.files()
     R = os.path.join(ROOT, "disks/us")
     os.makedirs(out, exist_ok=True)
+    if "--entrance" in args:
+        entrance(out, iso, files, R)
+        return
     cleanup(out)  # (outputs of an earlier run that are not made again)
     banks = sorted(n[:-3] for n in files
                    if os.path.basename(n).startswith("SD_") and n.endswith(".VH")
@@ -428,6 +467,15 @@ def main():
         if (usvh, usvb) == (jvh, jvb):
             continue
         us, jp = Vab(usvh, usvb), Vab(jvh, jvb)
+        if base in ENTRANCE:
+            er = [r for r in json.load(open(os.path.join(out, "ps1jp_entrance.json"))) if r["file"] == name]
+            if not er:
+                sys.exit("gen_ps1jp_banks: %s: run --entrance before the loop caches" % base)
+            report.append(dict(er[0], action="grafted before the loop cache"))
+            continue
+        # a bank some other tool made is never written over (v1.6 adds some)
+        if base not in SKIP and os.path.exists(os.path.join(out, base + ".VB")):
+            sys.exit("gen_ps1jp_banks: %s is in %s already: a mod tool's bank? (SKIP / ENTRANCE)" % (base, out))
         if base in MOD_GRAFT:
             mvh, mvb = os.path.join(out, base + ".VH"), os.path.join(out, base + ".VB")
             if not (os.path.exists(mvh) and os.path.exists(mvb)):
@@ -490,6 +538,8 @@ def main():
         vh = pad_vh_total(vh, len(vb)) if anchored and not mar else vh  # (the VH's sample total = the VB file length, see pad_vh_total)
         assert_vab_total(name, vh, vb)
         assert not anchored or mar or len(vb) == len(usvb) or len(vb) < len(usvb), name
+        # (listed before it is written: a run that stops half way is cleaned up by the next one)
+        json.dump(report + [{"file": name, "action": "grafted"}], open(os.path.join(out, "ps1jp_banks.json"), "w"), indent=1)
         open(os.path.join(out, base + ".VH"), "wb").write(vh)
         open(os.path.join(out, base + ".VB"), "wb").write(vb)
         report.append({"file": name, "action": "grafted", "tones_replaced": changed, "tones_kept_us": sorted(kept), "kept_audible": sorted(k for k in kept if (bank_vab(name), k[0], k[1]) in used_tones),

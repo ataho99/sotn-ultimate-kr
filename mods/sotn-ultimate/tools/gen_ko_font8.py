@@ -152,8 +152,8 @@ def main():
             adv[i] = 4
     open(P4 + "ko_font8_adv.bin", "wb").write(bytes(adv))
     dra_h = open(ROOT + "/src/dra/dra.h", encoding="utf-8").read()
-    assert "#define KO_FONT8_ADV_ADDR 0x8009F200" in dra_h, "dra.h KO_FONT8_ADV_ADDR"
-    assert "0x8009F200" in open(ROOT + "/src/st/ko_font_params.h", encoding="utf-8").read()
+    assert "#define KO_FONT8_ADV_ADDR 0x801F01BC" in dra_h, "dra.h KO_FONT8_ADV_ADDR"
+    assert "0x801F01BC" in open(ROOT + "/src/st/ko_font_params.h", encoding="utf-8").read()
     print("advance table: %d replaced cells, advance %d..%d, sha256 %s" % (len(touched), min(adv[i] for i in touched), max(adv[i] for i in touched), hashlib.sha256(bytes(adv)).hexdigest()))
     open(OUT, "wb").write(blob)
     with io.open(OUTTSV, "w", encoding="utf-8") as f:

@@ -178,7 +178,7 @@ void EntityCutscene(Entity* self) {
                     continue;
                 }
                 prim = g_Dialogue.prim[0];
-                for (i = 0; i < LEN(g_Dialogue.prim) - 1; i++) {
+                for (i = 0; i < LEN(g_Dialogue.prim); i++) {
                     prim->drawMode = DRAW_HIDE;
                     prim = prim->next;
                 }
@@ -189,7 +189,7 @@ void EntityCutscene(Entity* self) {
                     continue;
                 }
                 i = *g_Dialogue.scriptCur++;
-                prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+                prim = g_Dialogue.primPortrait;
                 var_s5 = *g_Dialogue.scriptCur++;
                 var_s7 = var_s5 & 1;
                 uCoord = D_801813C8[var_s7];
@@ -222,8 +222,8 @@ void EntityCutscene(Entity* self) {
                 if (g_SkipCutscene) {
                     continue;
                 }
-                for (prim = g_Dialogue.prim[0], i = 0;
-                     i < LEN(g_Dialogue.prim) - 1; i++) {
+                for (prim = g_Dialogue.prim[0], i = 0; i < LEN(g_Dialogue.prim);
+                     i++) {
                     prim->drawMode = DRAW_HIDE;
                     prim = prim->next;
                 }
@@ -239,7 +239,7 @@ void EntityCutscene(Entity* self) {
                 }
                 g_Dialogue.startX = *g_Dialogue.scriptCur++;
                 g_Dialogue.startY = *g_Dialogue.scriptCur++;
-                prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+                prim = g_Dialogue.primPortrait;
                 prim = prim->next;
                 prim->y0 = prim->y1 = g_Dialogue.startY;
                 prim->y2 = prim->y3 = g_Dialogue.startY + 0x48;
@@ -404,9 +404,9 @@ void EntityCutscene(Entity* self) {
         }
 #ifdef MOD_KO
         /* ko engtab dialogue ASCII: . , ! ? digits/letters in KO dialogue use the MGalmuri12 cells via
-         * KO_ENGTAB (94xu16 at 0x8009EF00), 12-col direct + kind0, advance KO_ENG_ADV (4/8 px). * A miss (0) keeps the original-font MoveImage path below. */
-        if (nextChar > 0x20 && nextChar < 0x7F && ((const u16*)0x8009EF00)[nextChar - 0x21]) {
-            u_long* eng_glyph = (u_long*)g_api.func_80106A28(((const u16*)0x8009EF00)[nextChar - 0x21], 1);
+         * KO_ENGTAB (94xu16 at 0x801F0020), 12-col direct + kind0, advance KO_ENG_ADV (4/8 px). * A miss (0) keeps the original-font MoveImage path below. */
+        if (nextChar > 0x20 && nextChar < 0x7F && ((const u16*)0x801F0020)[nextChar - 0x21]) {
+            u_long* eng_glyph = (u_long*)g_api.func_80106A28(((const u16*)0x801F0020)[nextChar - 0x21], 1);
             if (eng_glyph) {
                 LoadTPage(eng_glyph, 0, 0, g_Dialogue.nextCharX, (g_Dialogue.nextCharY * 16) + 0x180, 0xC, 0x10);
                 g_Dialogue.nextCharX += KO_ENG_ADV(nextChar);
@@ -419,7 +419,7 @@ void EntityCutscene(Entity* self) {
             s32 ko_y;
             if (nextChar >= 0x80 && nextChar < 0xF0) {
                 /* 1-byte promotion: KO_PROMO_TBL_ADDR (dra.h), gen_ko_promo.py */
-                ko_ch = ((u16*)0x8009F000)[nextChar - 0x80];
+                ko_ch = ((u16*)0x801F00DC)[nextChar - 0x80];
             } else {
                 ko_ch = (nextChar << 8) | *g_Dialogue.scriptCur++;
             }
@@ -452,7 +452,7 @@ void EntityCutscene(Entity* self) {
         }
         break;
     case 3:
-        prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+        prim = g_Dialogue.primPortrait;
         prim->x0 = prim->x2 -= 4;
         prim->x1 = prim->x3 += 4;
         prim->y0 = prim->y1 -= 6;
@@ -467,7 +467,7 @@ void EntityCutscene(Entity* self) {
         }
         break;
     case 4:
-        prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+        prim = g_Dialogue.primPortrait;
         prim->x0 = prim->x2 += 4;
         prim->x1 = prim->x3 -= 4;
         prim->y0 = prim->y1 += 6;
@@ -520,7 +520,7 @@ void EntityCutscene(Entity* self) {
             if (!uCoord) {
                 g_api.FreePrimitives(g_Dialogue.primIndex[0]);
                 g_Dialogue.primIndex[0] = -1;
-                prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+                prim = g_Dialogue.primPortrait;
                 prim = prim->next;
                 prim->drawMode = DRAW_TPAGE | DRAW_TRANSP;
                 prim = prim->next;
@@ -530,7 +530,7 @@ void EntityCutscene(Entity* self) {
             break;
         case 2:
             uCoord = 0;
-            prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+            prim = g_Dialogue.primPortrait;
             prim = prim->next;
             if (prim->r0 < 0x10) {
                 prim->r0 = prim->r1 = prim->r2 = prim->r3 = 0;
@@ -558,7 +558,7 @@ void EntityCutscene(Entity* self) {
         }
         break;
     case 6:
-        prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+        prim = g_Dialogue.primPortrait;
         prim = prim->next;
         g_Dialogue.portraitAnimTimer--;
         if (g_Dialogue.portraitAnimTimer >= 0xC) {
@@ -587,7 +587,7 @@ void EntityCutscene(Entity* self) {
     }
 }
 
-#ifdef MOD_SATURN
+#ifdef MOD_ULTIMATE
 // the PSP English script: room for the lines that do not fit the retail
 // script's bytes (mods/sotn-ultimate/tools/psp_script.py; empty when not
 // needed)

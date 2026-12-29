@@ -109,17 +109,17 @@ OVERLAYS = {
     "nz0": ("ST/NZ0/NZ0.BIN", "stnz0", [{"yaml": "assets/st/nz0/cutscene_data.yaml"}]),
     "top": ("ST/TOP/TOP.BIN", "sttop", [{"yaml": "assets/st/top/cutscene_data.yaml"}]),
     # C arrays (no jumps): the retail script and the Saturn fight's two
-    # (mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h; CENP.BIN compiles cutscene.c too)
+    # (mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h; CENP.BIN compiles cutscene.c too)
     "cen": ("ST/CEN/CEN.BIN", "stcen", [
         {"yaml": "assets/st/cen/cutscene_data.yaml", "sym": "cutscene_data"},
-        {"c": "mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPre"},
-        {"c": "mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPost"}]),
+        {"c": "mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPre"},
+        {"c": "mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPost"}]),
     "rcen": ("ST/RCEN/RCEN.BIN", "strcen", [{"yaml": "assets/st/rcen/cutscene_script_psx.yaml",
                                              "split": [0x129]}]),
     "no4": ("ST/NO4/NO4.BIN", "stno4", [
         {"yaml": "assets/st/no4/cutscene_data_ferryman_left_psx.yaml"},
         {"yaml": "assets/st/no4/cutscene_data_ferryman_right_psx.yaml"}]),
-    "sel": ("ST/SEL/SEL.BIN", "stsel", [{"yaml": "assets/st/sel/cutscene_endings.yaml"}]),
+    "sel": ("ST/SEL/SEL.BIN", "stsel", [{"yaml": "assets/st/sel/us/cutscene_endings.yaml"}]),
     "mar": ("BOSS/MAR/MAR.BIN", "bomar", [{"yaml": "assets/boss/mar/cutscene_data.yaml"}]),
     # SetCutsceneScript arguments in the asm (asm/us/boss/*/nonmatchings)
     "bo2": ("BOSS/BO2/BO2.BIN", "bobo2", [{"addr": 0x80181CCC}, {"addr": 0x80181DC5}]),
@@ -146,7 +146,7 @@ SPILL_C = {
     "mar": "src/boss/mar/cutscene.c",
     "bo2": "src/boss/bo2/e_cutscene_dialogue.c",
     "bo5": "src/boss/bo5/e_cutscene_dialogue.c",
-    "bo6": "src/boss/bo6/cutscene.c",
+    "bo6": "src/boss/bo6/e_cutscene_dialogue.c",
     "rbo2": "src/boss/rbo2/e_cutscene_dialogue.c",
     "rbo6": "src/boss/rbo6/e_cutscene_dialogue.c",
 }
@@ -243,10 +243,14 @@ def rt_items():
     (its boxes become line breaks; wrap() refills them)"""
     if not os.path.exists(RT_JSON):
         return {}
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from jp_retrans_wording import RENAME, DIALOGUE_FIXES  # (the fork's names)
     out = {}
     for k, boxes in json.load(open(RT_JSON, encoding="utf-8"))["lines"].items():
         items = []
         for b in boxes:
+            for a, r in DIALOGUE_FIXES + RENAME:
+                b = b.replace(a, r)
             for n, ln in enumerate(b.split("\n")):
                 if items:
                     items.append(("BR",))
@@ -1234,7 +1238,7 @@ def main():
                 # the retranslation's text: a copy of its own, without the
                 # PSP's added lines (APPEND): the Japanese cast never recorded
                 # them (the PSP's Japanese 380e2 "...Did you not?" is a silent
-                # placeholder; user report 2026-11-16), so the box keeps its
+                # placeholder; player report 2026-11-16), so the box keeps its
                 # Japanese script's text
                 saved = dict(APPEND)
                 APPEND.clear()
@@ -1383,6 +1387,34 @@ def hdr_fn_for(sp):
     return HDR_FN
 
 
+# the Korean build: every voice choice is a Japanese one, so the English copies are never shown: only the JP dub's (and the
+# script itself, where a script has none: BO6's 0x8019A2E1, control bytes only, the same in both)
+KO_NO_EN = os.environ.get("MOD_KO_DUB") == "1" or os.path.exists(os.path.join(ROOT, "ko_data"))
+HDR_FN_KO = """static u8* ModPspScript(u8* script) {
+    u32 i;
+
+    if (MOD_JP_DUB_ON()) {
+        for (i = 0; i < sizeof(g_ModJpMap) / sizeof(g_ModJpMap[0]); i++) {
+            if (script == g_ModJpMap[i][0]) {
+                return g_ModJpMap[i][1];
+            }
+        }
+    }
+    return script;
+}
+"""
+
+
+def ko_no_en(s):
+    """a header with the English copies' arrays, map and use taken out"""
+    assert "g_ModJpMap[][2]" in s
+    s = re.sub(r"u8 g_ModPsp(?:Copy\d+|Spill)\[\d*\][^\n]*= \{(?:0\};|.*?\n\};)\n", "", s, flags=re.S)
+    s = re.sub(r"static u8\* const g_ModPspMap\[\]\[2\] = \{\n.*?\n\};\n", "", s, flags=re.S)
+    s = s[:s.index("static u8* ModPspScript(u8* script) {")] + HDR_FN_KO
+    assert "g_ModPspMap" not in s and "g_ModPspCopy" not in s and "u8 g_ModPspSpill" not in s
+    return s
+
+
 def write_spill_headers(spills):
     for ovl, c in SPILL_C.items():
         path = os.path.join(ROOT, os.path.dirname(c), "mod_psp_script.h")
@@ -1443,9 +1475,11 @@ def write_spill_headers(spills):
                 s += "};\n" + hdr_fn_for(sp)
             else:
                 s += hdr_fn_for(sp)
+        if sp and KO_NO_EN:
+            s = ko_no_en(s)
         if sp:
             s = s.replace("#define MOD_PSP_SCRIPT\n",
-                          "#if defined(MOD_SATURN) && defined(VERSION_US)\n"
+                          "#if defined(MOD_ULTIMATE) && VERSION == VER_US\n"
                           "#define MOD_PSP_SCRIPT\n", 1) + "#endif\n"
         if not os.path.exists(path) or open(path).read() != s:
             open(path, "w").write(s)
@@ -1497,7 +1531,7 @@ def apply(off, check=False):
             continue
         b = bytearray(open(path, "rb").read())
         m = re.search(r"0x([0-9a-f]+)\s+g_ModPspSpill\n", open(os.path.join(ROOT, p["map"])).read())
-        assert m, "%s: g_ModPspSpill not linked (mod_psp_script.h?)" % p["map"]
+        assert m or KO_NO_EN, "%s: g_ModPspSpill not linked (mod_psp_script.h?)" % p["map"]
         mj = re.search(r"0x([0-9a-f]+)\s+g_ModJpSpill\n", open(os.path.join(ROOT, p["map"])).read())
         assert mj or not p["spill"].get("jp_size"), "%s: g_ModJpSpill not linked" % p["map"]
         changed = False
@@ -1527,6 +1561,8 @@ def apply(off, check=False):
                        and not any(a <= sc["off"] + i < a + z for a, z in ranges)]
                 if bad:
                     sys.exit("psp_script: %s at 0x%X: the retail script changed" % (p["bin"], sc["off"]))
+            if KO_NO_EN:
+                continue
             addr = int(m[1], 16) + sc["at"]
             toks = [tuple(tuple(a) if isinstance(a, list) else a for a in t) for t in sc["tokens"]]
             code = assemble(resolve(toks, addr))

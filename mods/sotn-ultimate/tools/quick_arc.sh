@@ -38,7 +38,7 @@ SRC=$TOOLS/build_ko_trial.sh
 awk '/^BLOBOUT=build\/us\/mod\/kobob/{p=1} p{print} p && /^print\(.ARC_KO\.BIN: glyphs/{exit}' "$SRC" > "$W/steps.sh"
 echo PYEOF >> "$W/steps.sh"
 grep -q "^print('ARC_KO.BIN: glyphs" "$W/steps.sh" || { echo "ABORT: ARC_KO step markers not found in build_ko_trial.sh" >&2; exit 3; }
-sed -i -e "s#build/us/mod/kobob#$W/kobob#g" -e "s#build/us/mod/koequip#$W/koequip#g" -e "s#build/us/ARC_KO\.BIN#$W/ARC_KO.BIN#g"     -e "s#mods/sotn-ultimate/src/menu/#${QUICK_MENU_SRC:-mods/sotn-ultimate/src/menu}/#g" "$W/steps.sh"
+sed -i -e "s#build/us/mod/kobob#$W/kobob#g" -e "s#build/us/mod/koequip#$W/koequip#g" -e "s#build/us/ARC_KO\.BIN#$W/ARC_KO.BIN#g"     -e "s#mods/sotn-ultimate/src/pause_menu/#${QUICK_MENU_SRC:-mods/sotn-ultimate/src/menu}/#g" "$W/steps.sh"
 # nothing of the cut-out may still write into build/us
 if grep -nE "(>|>>|-o|open\()[^|]*build/us/" "$W/steps.sh" | grep -v "dra.elf" | grep -vE "open\('build/us/[^']*', 'rb'"; then
     echo "ABORT: the cut-out step would still write into build/us" >&2; exit 3

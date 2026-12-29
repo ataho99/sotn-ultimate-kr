@@ -249,27 +249,35 @@ def main():
                 ent = None
                 if ovl in P.C_ARRAYS:
                     a = sym(mapfile, "g_ModPspCopy%d" % k)
-                    if a is None:
+                    if P.KO_NO_EN:  # (the Korean build has no English copies: only the JP ones are checked, below)
+                        copy, pairs, keys = None, [], {P.BASE + off}
+                    elif a is None:
                         bad("%s: %s: no g_ModPspCopy%d" % (binpath, ovl, k))
                         continue
-                    copy = a - P.BASE
-                    pairs = [(P.BASE + off, a)]
+                    else:
+                        copy = a - P.BASE
+                        pairs = [(P.BASE + off, a)]
                 else:
                     ent = next((x for x in (plan or {}).get("scripts", []) if x["off"] == off), None)
                     if ent is None:
                         if spill is not None or any(v in dubbed for v in text_voices(ps1)):
                             print("     %s: %s @0x%X has no PSP copy" % (binpath, ovl, off))
                         continue
-                    copy = spill + ent["at"] - P.BASE
-                    pairs = [(P.BASE + off + po, spill + so) for po, so in ent["entries"]]
+                    if P.KO_NO_EN:
+                        copy, pairs, keys = None, [], {P.BASE + off + po for po, _ in ent["entries"]}
+                    else:
+                        copy = spill + ent["at"] - P.BASE
+                        pairs = [(P.BASE + off + po, spill + so) for po, so in ent["entries"]]
                 # the overlay's map holds the pairs (SetCutsceneScript's lookup)
                 for ra, ca in pairs:
                     if struct.pack("<II", ra, ca) not in b:
                         bad("%s: %s: no map entry 0x%X -> 0x%X" % (binpath, ovl, ra, ca))
                 # (a copy ending in a jump has no END: read it to its length below)
-                if ent is None:
+                if P.KO_NO_EN:
+                    toks = ps1
+                elif ent is None:
                     toks = read_script(b, copy)
-                if ent is not None:
+                else:
                     want = P.assemble(P.resolve([tuple(tuple(x) if isinstance(x, list) else x for x in t)
                                                  for t in ent["tokens"]], spill + ent["at"]))
                     if b[copy:copy + len(want)] != want:
@@ -277,20 +285,21 @@ def main():
                         continue
                     toks = read_script(b, copy, copy + len(want))
                 copies += 1
-                ncopies += 1
-                ranges.append((P.BASE + off, P.BASE + hi - off, {ra for ra, _ in pairs}, sc))
-                jump_inside(binpath, ovl, "PSP", toks, P.BASE + copy)
-                try:
-                    P.check_widths(toks, ovl)
-                except SystemExit as e:
-                    bad(str(e))
-                for vid in [t[1] for t in toks if t[0] == "PLAY_SOUND" and t[1] > 0x300]:
+                ncopies += not P.KO_NO_EN
+                ranges.append((P.BASE + off, P.BASE + hi - off, keys if P.KO_NO_EN else {ra for ra, _ in pairs}, sc))
+                if not P.KO_NO_EN:
+                    jump_inside(binpath, ovl, "PSP", toks, P.BASE + copy)
+                    try:
+                        P.check_widths(toks, ovl)
+                    except SystemExit as e:
+                        bad(str(e))
+                for vid in [t[1] for t in ([] if P.KO_NO_EN else toks) if t[0] == "PLAY_SOUND" and t[1] > 0x300]:
                     if vid - 0x300 >= len(cfg) or (cfg[vid - 0x300][0] == 0 and
                                                    cfg[vid - 0x300][2:4] == [0, 0]):
                         bad("%s: plays 0x%X, which has no XA config" % (ovl, vid))
-                for vid in [t[1] for t in toks if t[0] == "PLAY_SOUND" and t[1] in P.NO_PSP]:
+                for vid in [t[1] for t in ([] if P.KO_NO_EN else toks) if t[0] == "PLAY_SOUND" and t[1] in P.NO_PSP]:
                     bad("%s: the PSP copy plays the Japanese-only line 0x%X" % (ovl, vid))
-                for vid in text_voices(toks):
+                for vid in ([] if P.KO_NO_EN else text_voices(toks)):
                     nvoices += 1
                     if not (P.VOICE_LO <= vid <= P.VOICE_HI) or vid in P.NO_PSP:
                         continue
@@ -345,6 +354,9 @@ def main():
                                                      for x in t) for t in jo["tokens"]], P.BASE))
                     jt, jpos = read_pos(jb, 0, len(jb))
                     njcopies += 1
+                elif P.KO_NO_EN:  # (no JP copy: the script itself plays)
+                    print("     %s: %s @0x%X has no JP copy: its own %d bytes, voices %s" % (binpath, ovl, off, len(blob), ["0x%X" % v for v in text_voices(ps1)]))
+                    continue
                 else:
                     jt, jpos = read_pos(b, copy, copy + len(P.assemble(P.resolve(
                         [tuple(tuple(x) if isinstance(x, list) else x for x in t)

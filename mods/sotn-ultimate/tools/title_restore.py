@@ -31,9 +31,15 @@ def main(img, adir):
             lba, size = J.find(f, root, m['path'])
             assert size == len(data), "disc file size %s: %d != %d" % (m['file'], size, len(data))
             for k in range((size + 2047) // 2048):
+                # "ranges": only these places are ours; the rest of the file is this version's own art (v1.6: F_GAME, F_GAME2)
+                mine = [(max(a, k * 2048), min(a + n, (k + 1) * 2048)) for a, n in m.get('ranges', [[0, size]])]
+                mine = [(a, b) for a, b in mine if a < b]
+                if not mine:
+                    continue
                 s = J.sec(f, lba + k)
                 assert s[15] == 2 and not (s[18] & 0x20), "not Mode 2 form 1: %s +%d" % (m['file'], k)
-                s[24:24 + 2048] = data[k * 2048:(k + 1) * 2048].ljust(2048, b'\0')
+                for a, b in mine:
+                    s[24 + a - k * 2048:24 + b - k * 2048] = data[a:b]
                 J.fix_form1(s)
                 J.put(f, lba + k, s)
                 changed += 1

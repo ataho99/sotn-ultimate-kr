@@ -26,6 +26,7 @@
 # Not here: the mod's own Garden / Prison cards (synthesised by gdn_assets.py / prs_assets.py),
 # Castle Entrance (NO3: no card slot found in the overlay by the 0.9.4 scan). Outer Wall (NO1) is the 16th row
 # (0.9.4 / 094_08): its English pixels are decoded from the retail overlay (no assets/ PNG).
+import hashlib
 import json
 import os
 import re
@@ -58,8 +59,8 @@ CARDS_TBL = [
     ("CHI", "chi", "bn_gfx_stage_name_en", 0x9B38, "CHI_ko.png"),  # Abandoned Mine
     ("NZ1", "nz1", "D_80186530", 0x6530, "NZ1_ko.png"),            # Clock Tower
     ("ST0", "st0", "stage_title_st0_us", 0x1A40C, "ST0b_ko.png"),  # Final Stage "Bloodlines"
-    ("NO1E", "no1", "D_us_80194E14", 0x14E14, "NO1_elev_ko.png"),   # Outer Wall elevator message picture "Elevator activated." (0.9.4 / 094_08; same decode-from-overlay path)
-    ("NO1", "no1", "D_us_8019519C", 0x1519C, "NO1_ko.png"),        # Outer Wall (0.9.4 / 094_08: no assets/ PNG -> English pixels decoded from the retail overlay)
+    ("NO1E", "no1", "D_80194E14", 0x14E14, "NO1_elev_ko.png"),   # Outer Wall elevator message picture "Elevator activated." (0.9.4 / 094_08; same decode-from-overlay path)
+    ("NO1", "no1", "D_8019519C", 0x1519C, "NO1_ko.png"),        # Outer Wall (0.9.4 / 094_08: no assets/ PNG -> English pixels decoded from the retail overlay)
 ]
 
 MJS = """import fs from "node:fs";
@@ -138,6 +139,56 @@ def indices(path):
     return raw
 
 
+def inverted(check, edits):
+    """the inverted castle's (ko_data/cards/inv_cards.json: the English stream's first bytes, length and sha256; pictures drawn by
+    gen_ko_inv_cards.py): their places move with the overlays, so each is looked up by its bytes"""
+    inv = json.load(open(os.path.join(CARDS, "inv_cards.json"), encoding="utf-8"))
+    man = []
+    for key in inv:
+        idx = os.path.join(WORK, key + "_ko.idx")
+        pic = indices(os.path.join(CARDS, key + "_ko.png"))
+        # the game draws 40 rows of each half (SN_ROWS): anything lower is cut off
+        assert not any(pic[40 * 128:64 * 128]) and not any(pic[104 * 128:]), key + ": the picture runs below row 40"
+        open(idx, "wb").write(pic)
+        man.append({"name": key, "idx": idx})
+    mjs = os.path.join(WORK, "cmp_cards.mjs")
+    open(mjs, "w").write(MJS)
+    mf, outj = os.path.join(WORK, "manifest_inv.json"), os.path.join(WORK, "cmp_inv.json")
+    json.dump(man, open(mf, "w"))
+    subprocess.run([NODE, "--no-warnings", mjs, REPO, mf, outj], check=True)
+    comp = {k: bytes.fromhex(v) for k, v in json.load(open(outj)).items()}
+    bad = 0
+    for key, e in inv.items():
+        ovl, slot, ko = "st" + e["stage"], e["len"], comp[key]
+        binpath = os.path.join(REPO, "build", "us", key + ".BIN")
+        data = bytearray(open(binpath, "rb").read())
+        if len(ko) > slot:
+            print("FAIL %s: Korean %dB > slot %dB" % (key, len(ko), slot))
+            bad = 1
+            continue
+        new = ko + bytes(slot - len(ko))
+        en = [m.start() for m in re.finditer(re.escape(bytes.fromhex(e["head"])), data)
+              if hashlib.sha256(data[m.start():m.start() + slot]).hexdigest() == e["sha"]]
+        at = en or [m.start() for m in re.finditer(re.escape(new), data)]
+        mpath = os.path.join(REPO, "build", "us", ovl + ".map")
+        if not os.path.exists(mpath):  # the Saturn's two (TE3 / TE4) are linked by build_rgdn.sh / build_rprs.sh
+            mpath = os.path.join(REPO, "build", "us", "mod", e["stage"], ovl + ".map")
+        mp = open(mpath).read()
+        m = re.search(r"0x0*%x\s+(\w+)\n" % (BASE + at[0]), mp) if len(at) == 1 else None
+        if len(at) != 1:
+            print("FAIL %s: the English card or this tool's: %d places" % (key, len(at)))
+            bad = 1
+            continue
+        data[at[0]:at[0] + slot] = new
+        if not check:
+            open(binpath, "wb").write(bytes(data))
+        lst = edits.setdefault(ovl, [])
+        if m and [m[1], slot] not in lst:  # (a file-local picture has no name in the map)
+            lst.append([m[1], slot])
+        print("OK   %s: %s.BIN@%#x (%s) slot %dB, KO %dB (%s)" % (key, key, at[0], m[1] if m else "-", slot, len(ko), "spliced" if en else "already Korean"))
+    return bad
+
+
 def main():
     check = "--check" in sys.argv  # report only, write nothing
     os.makedirs(WORK, exist_ok=True)
@@ -160,7 +211,7 @@ def main():
     comp = {k: bytes.fromhex(v) for k, v in json.load(open(outj)).items()}
 
     edits = json.load(open(EDITS_PATH)) if os.path.exists(EDITS_PATH) else {}
-    status = 0
+    status = inverted(check, edits)
     for key, stage, asset, off, ko_png in CARDS_TBL:
         ovl = "st" + stage
         binpath = os.path.join(REPO, "build", "us", stage.upper() + ".BIN")

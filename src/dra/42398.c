@@ -3,9 +3,9 @@
 #include "dra_bss.h"
 #include "lba.h"
 
-#if defined(VERSION_US)
+#if IS_VER_INTL
 #define PAD_RESETCOMBO ((PAD_START) | (PAD_SELECT))
-#elif defined(VERSION_HD)
+#elif TARGET != TARGET_PSP
 #define PAD_RESETCOMBO                                                         \
     ((PAD_START) | (PAD_SELECT) | (PAD_L2) | (PAD_R2) | (PAD_L1) | (PAD_R1))
 #endif
@@ -35,11 +35,14 @@ s32 g_GodspeedTapTimer;
 static s32 g_DebugRecordVideoFid;
 #endif
 static s16 D_80136308[128];
-#if defined(VERSION_US)
+#if IS_VER_INTL
 static s32 g_softResetTimer;
 #endif
 
 void VSyncHandler(void);
+#if defined(MOD_ULTIMATE)
+#include "../../mods/sotn-ultimate/src/resident/42398_mod_resident_load.h"
+#endif
 void SsVabClose(short vab_id);
 
 #if defined(MOD_DRA_STRIP)
@@ -59,7 +62,7 @@ void DebugShowWaitInfo(const char* msg) {
     VSync(0);
     PutDrawEnv(&g_CurrentBuffer->draw);
     PutDispEnv(&g_CurrentBuffer->disp);
-#if !defined(VERSION_PSP)
+#if TARGET != TARGET_PSP
     FntFlush(-1);
 #endif
 }
@@ -267,13 +270,13 @@ void DebugCaptureVideo(void) {
  * signed; the hand-written relic bytes this base was balanced with are its baseline) */
 #include "gen/us/ko_names_pad.h"
 #if defined(MOD_FIELD_JP_VOICE)
-#define MOD_DRA_PAD_KO_BASE 836 /* 836: G-033 out of DRA (trial 188); before: 348. */ /* 348: trial 시험187a+1 auto (check asked for 348); before: 356. */ /* 356: trial 시험187a+1 auto (check asked for 356); before: 504. */ /* 504: G-033 (trial 187); before: 836. */ /* 836: trial 시험186a+1 auto (check asked for 836); before: 1012. */ /* 1012: trial 시험170a+1 auto (check asked for 1012); before: 916. */ /* 916: trial 168f, G-031 UpdateCapePalette applies the Genya row (check asked for 916); before: 952. */ /* 952: trial 168d, G-031 UpdateCapePalette returns early in the Genya costume (check asked for 952); before: 996. */ /* 996: trial 160, G-021 EntityAlucard Genya backstop (check asked for 996); before: 1172. */ /* 1172: trial 159, G-019 D_800DB1F4 write in ModGenyaApply (check asked for 1172); before: 1196. */ /* 1196: trial 158, G-016 StageChr+CdCallback_6 ModGenyaApply (check asked for 1196); before: 1188. */ /* 1188: trial 157, G-013 CdCallback_1 ModGenyaApply re-apply +16B (check asked for 1188); before: 1204. */ /* 1204: trial 156, W-007 Genya size-invariant form (check asked for 1204); before: 1220. */ /* 1568: trial 151, the holder opens the warp map too (5087C.c), check_dra_layout asked for 1568; before: 1592. */ /* 1592: trial 147, no card materialize on arrival in a warp room (5087C.c), check_dra_layout asked for 1592; before: 1636. */ /* 1636: trial 146, the card warp stands him before the gate (5087C.c), check_dra_layout asked for 1636; before: 1680. */ /* 1680: trial 144, check_dra_layout asked for 1680; before: 1632. */ /* 1632: trial 143, check_dra_layout asked for 1632; before: 1664. */ /* 1664: trial 142, check_dra_layout asked for 1664; before: 2352. */ /* 2352: trial 141, check_dra_layout asked for 2352; before: 2380. */ /* 2380: trial 140, the warp room arrival keeps warp code 6 (5087C.c), +16 B of DRA .text, check_dra_layout asked for 2380; before: 2396. */ /* 2396: trial 139, warp map confirm sets the animation on the player (5087C.c) and every high jump clears unk44 (6E42C.c), +12 B of DRA .text net, check_dra_layout asked for 2396; before: 2408. */ /* 2408: trial 138, the library card warp map (5087C.c, 6E42C.c, game_handlers.c, +976 B of DRA .text), dra_BSS_START was 0x8013667c, retail 0x801362ac, check_dra_layout asked for 2408; before: 3384. */ /* 3384: trial 137, ModArmAreaCards (game_handlers.c, +116 B of DRA .text), dra_BSS_START was 0x80136320, retail 0x801362ac, check_dra_layout asked for 3384; before: 3500. */ /* 3500: trial 133, DoGravityJump keeps the double-jump bit (6E42C.c, -32 B of DRA .text), dra_BSS_START was 0x8013628c, retail 0x801362ac, check_dra_layout asked for 3500; before: 3468. */ /* 3468: trial 126, the air case of the UP + TRIANGLE high jump (6FDF8.c, +148 B of DRA .text), dra_BSS_START was 0x80136340, retail 0x801362ac, check_dra_layout asked for 3468; before: 3616. */ /* 3616: the UP + TRIANGLE high jump in 6FDF8.c (+128 B of DRA .text), dra_BSS_START was 0x8013632c, retail 0x801362ac, check_dra_layout asked for 3616; before: 3744. */ /* 3744: 4011 (120: +40 B of DRA .text from the no-English-voice routing, i.e. cd.c (the PSP-boss JP bank block, the player Maria bank test) and sound.c (ModXaConfig jpx), NOT r1_easy.c (that is ARC_F2); dra_BSS_START was 0x801362d4, asked for 3744; 119: 3784) */ /* 4011: MOD_JP_DUB_ON() is one test now (-88 B of DRA .text): dra_BSS_START was 0x80136254, retail 0x801362ac, check_dra_layout asked for 3784; before: 3696. */ /* 3958: CheckEasy tests the physical button (704D0.c, +60 B of DRA .text): dra_BSS_START was 0x801362e8, retail 0x801362ac, check_dra_layout asked for 3696; before: 3756. */ /* 3877: menu.c func_800F8754 lost the no-spells dim check (-20 B, asked for 3912) and game_handlers.c ModRestoreMapTop is +156 B: dra_BSS_START was 0x80136348, retail 0x801362ac, check_dra_layout asked for 3756. */ /* 102: check_dra_layout asked for 3892 (the HandlePlay area tick for Richter / Maria, game_handlers.c); 101 was 3960: */ /* 101: check_dra_layout asked for 3960 (cd.c Pixie/Nosedevil branch, menu.c); before: 3728 */ /* 3728 */ /* 099b: ring + cheat + popup code moved to the new area (-596 B of DRA .text), check_dra_layout asked for 3728; before: */ /* 3132 */ /* v1.5 merge 095_01h: 368 + 40 (check: BSS 0x80136284 vs retail 0x801362ac after cd_mod_char_sd.h took the field-voice macros); 095_01f: 284 + 80 (check) + 4 (MOD_DATA_PAD 12 -> 8 pulls the BSS 4 B earlier); was 284 in 094_20 r6 (names packed ko_famall+ko_famoff, check asked 284; earlier probe: 204/220 gave a NEGATIVE g_ModDraPad = stale DRA object, so the asked 220/204/188 were not real; KO_NAMES_DRA_GROW is 232 now), the first 292 was measured without them): -124 (the Familiar List: 7 Korean 8px names ko_fam0..6 + the KO_EqOvDraw call in menu.c; check_dra_layout asked for 292). 094_12: -20 (the 8th System row: ko_str39 + the two menu.c entries; check_dra_layout asked for 416). 0.9.4 field voices on: 380 + 108 (object .text: cd.c -124 +8 ModCheatUnpatch calls FlushCache by address, game_handlers.c +8) - measured per file, the link decides (check_dra_layout: 094_04 asked for 488) */
+#define MOD_DRA_PAD_KO_BASE 272 /* 632: v1.6 (check asked for 632) */ // /* 836: G-033 out of DRA (trial 188); before: 348. */ /* 348: trial 시험187a+1 auto (check asked for 348); before: 356. */ /* 356: trial 시험187a+1 auto (check asked for 356); before: 504. */ /* 504: G-033 (trial 187); before: 836. */ /* 836: trial 시험186a+1 auto (check asked for 836); before: 1012. */ /* 1012: trial 시험170a+1 auto (check asked for 1012); before: 916. */ /* 916: trial 168f, G-031 UpdateCapePalette applies the Genya row (check asked for 916); before: 952. */ /* 952: trial 168d, G-031 UpdateCapePalette returns early in the Genya costume (check asked for 952); before: 996. */ /* 996: trial 160, G-021 EntityAlucard Genya backstop (check asked for 996); before: 1172. */ /* 1172: trial 159, G-019 D_800DB1F4 write in ModGenyaApply (check asked for 1172); before: 1196. */ /* 1196: trial 158, G-016 StageChr+CdCallback_6 ModGenyaApply (check asked for 1196); before: 1188. */ /* 1188: trial 157, G-013 CdCallback_1 ModGenyaApply re-apply +16B (check asked for 1188); before: 1204. */ /* 1204: trial 156, W-007 Genya size-invariant form (check asked for 1204); before: 1220. */ /* 1568: trial 151, the holder opens the warp map too (5087C.c), check_dra_layout asked for 1568; before: 1592. */ /* 1592: trial 147, no card materialize on arrival in a warp room (5087C.c), check_dra_layout asked for 1592; before: 1636. */ /* 1636: trial 146, the card warp stands him before the gate (5087C.c), check_dra_layout asked for 1636; before: 1680. */ /* 1680: trial 144, check_dra_layout asked for 1680; before: 1632. */ /* 1632: trial 143, check_dra_layout asked for 1632; before: 1664. */ /* 1664: trial 142, check_dra_layout asked for 1664; before: 2352. */ /* 2352: trial 141, check_dra_layout asked for 2352; before: 2380. */ /* 2380: trial 140, the warp room arrival keeps warp code 6 (5087C.c), +16 B of DRA .text, check_dra_layout asked for 2380; before: 2396. */ /* 2396: trial 139, warp map confirm sets the animation on the player (5087C.c) and every high jump clears unk44 (6E42C.c), +12 B of DRA .text net, check_dra_layout asked for 2396; before: 2408. */ /* 2408: trial 138, the library card warp map (5087C.c, 6E42C.c, game_handlers.c, +976 B of DRA .text), dra_BSS_START was 0x8013667c, retail 0x801362ac, check_dra_layout asked for 2408; before: 3384. */ /* 3384: trial 137, ModArmAreaCards (game_handlers.c, +116 B of DRA .text), dra_BSS_START was 0x80136320, retail 0x801362ac, check_dra_layout asked for 3384; before: 3500. */ /* 3500: trial 133, DoGravityJump keeps the double-jump bit (6E42C.c, -32 B of DRA .text), dra_BSS_START was 0x8013628c, retail 0x801362ac, check_dra_layout asked for 3500; before: 3468. */ /* 3468: trial 126, the air case of the UP + TRIANGLE high jump (6FDF8.c, +148 B of DRA .text), dra_BSS_START was 0x80136340, retail 0x801362ac, check_dra_layout asked for 3468; before: 3616. */ /* 3616: the UP + TRIANGLE high jump in 6FDF8.c (+128 B of DRA .text), dra_BSS_START was 0x8013632c, retail 0x801362ac, check_dra_layout asked for 3616; before: 3744. */ /* 3744: 4011 (120: +40 B of DRA .text from the no-English-voice routing, i.e. cd.c (the PSP-boss JP bank block, the player Maria bank test) and sound.c (ModXaConfig jpx), NOT r1_easy.c (that is ARC_F2); dra_BSS_START was 0x801362d4, asked for 3744; 119: 3784) */ /* 4011: MOD_JP_DUB_ON() is one test now (-88 B of DRA .text): dra_BSS_START was 0x80136254, retail 0x801362ac, check_dra_layout asked for 3784; before: 3696. */ /* 3958: CheckEasy tests the physical button (704D0.c, +60 B of DRA .text): dra_BSS_START was 0x801362e8, retail 0x801362ac, check_dra_layout asked for 3696; before: 3756. */ /* 3877: menu.c func_800F8754 lost the no-spells dim check (-20 B, asked for 3912) and game_handlers.c ModRestoreMapTop is +156 B: dra_BSS_START was 0x80136348, retail 0x801362ac, check_dra_layout asked for 3756. */ /* 102: check_dra_layout asked for 3892 (the HandlePlay area tick for Richter / Maria, game_handlers.c); 101 was 3960: */ /* 101: check_dra_layout asked for 3960 (cd.c Pixie/Nosedevil branch, menu.c); before: 3728 */ /* 3728 */ /* 099b: ring + cheat + popup code moved to the new area (-596 B of DRA .text), check_dra_layout asked for 3728; before: */ /* 3132 */ /* v1.5 merge 095_01h: 368 + 40 (check: BSS 0x80136284 vs retail 0x801362ac after cd_mod_char_sd.h took the field-voice macros); 095_01f: 284 + 80 (check) + 4 (MOD_DATA_PAD 12 -> 8 pulls the BSS 4 B earlier); was 284 in 094_20 r6 (names packed ko_famall+ko_famoff, check asked 284; earlier probe: 204/220 gave a NEGATIVE g_ModDraPad = stale DRA object, so the asked 220/204/188 were not real; KO_NAMES_DRA_GROW is 232 now), the first 292 was measured without them): -124 (the Familiar List: 7 Korean 8px names ko_fam0..6 + the KO_EqOvDraw call in menu.c; check_dra_layout asked for 292). 094_12: -20 (the 8th System row: ko_str39 + the two menu.c entries; check_dra_layout asked for 416). 0.9.4 field voices on: 380 + 108 (object .text: cd.c -124 +8 ModCheatUnpatch calls FlushCache by address, game_handlers.c +8) - measured per file, the link decides (check_dra_layout: 094_04 asked for 488) */
 #else
 #define MOD_DRA_PAD_KO_BASE 200 /* 0.9.4 field voices off: 380 - 180 (object .text: cd.c +172 ModCheatUnpatch incl. the by-address FlushCache call, game_handlers.c +8 the cheat tick call) - inferred from the voices-on measurement (same +8 in cd.c), not measured: the link decides (check_dra_layout) */
 #endif
 #define MOD_DRA_PAD (MOD_DRA_PAD_KO_BASE - KO_NAMES_DRA_GROW)
 #else
-#define MOD_DRA_PAD 104
+#define MOD_DRA_PAD 12
 #endif
 #if MOD_DRA_PAD > 0 // (a 0-size array with an initializer still takes a word)
 const u8 g_ModDraPad[MOD_DRA_PAD] = {1};
@@ -284,7 +287,7 @@ const u8 g_ModDraPad[MOD_DRA_PAD] = {1};
 // and HBlank readouts further down, are only called from the HD/PC parts of
 // DebugUpdate and MainGame. The mod drops them on US to make room (see
 // g_ModDraPad and MOD_DATA_PAD).
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
 const char* D_800A0144[] = {
     "normal", "dark", "light", "reverse", "pale",
 };
@@ -411,7 +414,7 @@ void DebugEditColorChannel(s32 colorAdd) {
 #endif
 
 s32 DebugUpdate(void) {
-#if defined(VERSION_HD) || defined(VERSION_PC)
+#if VERSION < VER_JP10 || defined(PLATFORM_PSYZ)
     DebugCaptureScreen();
     DebugCaptureVideo();
     if (g_DebugEnabled) {
@@ -602,7 +605,7 @@ s32 DebugUpdate(void) {
 #endif
 }
 
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
 void PrintGpuInfo(void) {
     if (!g_DebugEnabled)
         return;
@@ -711,6 +714,17 @@ void SetGPUBuffRGB(u8 arg0) {
 }
 
 void func_800E34DC(s32 arg0) {
+#if defined(MOD_ULTIMATE)
+    // Screen: Full (game_mod.h MOD_FULL_SCREEN; paul_met's Quality Hack):
+    // rows 0-239 drawn, the retail clip is rows 20-226
+    s32 y = MOD_FULL_SCREEN() ? 0 : 0x14;
+    s32 h = y ? 0xCF : 0xF0;
+
+    g_GpuBuffers[0].draw.clip.y = y;
+    g_GpuBuffers[0].draw.clip.h = h;
+    g_GpuBuffers[1].draw.clip.y = arg0 ? y + 0x100 : y;
+    g_GpuBuffers[1].draw.clip.h = h;
+#else
 
     g_GpuBuffers[0].draw.clip.y = 0x0014;
     g_GpuBuffers[0].draw.clip.h = 0x00CF;
@@ -720,10 +734,14 @@ void func_800E34DC(s32 arg0) {
         g_GpuBuffers[1].draw.clip.y = 0x0114;
     }
     g_GpuBuffers[1].draw.clip.h = 0x00CF;
+#endif
     g_GpuBuffers[0].draw.isbg = g_GpuBuffers[1].draw.isbg = 1;
     SetGPUBuffRGBZero();
     g_GpuBuffers[0].draw.dtd = g_GpuBuffers[1].draw.dtd = 0;
     g_GpuBuffers[0].disp.isrgb24 = g_GpuBuffers[1].disp.isrgb24 = 0;
+#if REGION == REGION_EU
+    g_GpuBuffers[0].disp.screen.y = g_GpuBuffers[1].disp.screen.y = 24;
+#endif
 }
 
 void SetStageDisplayBuffer(void) {
@@ -762,11 +780,12 @@ static void SetTitleDisplayBuffer(void) {
     g_GpuBuffers[1].draw.clip.h = DISP_TITLE_H;
     g_GpuBuffers[0].draw.clip.h = DISP_TITLE_H;
     g_GpuBuffers[0].draw.clip.y = 0;
-    g_GpuBuffers[1].draw.isbg = 1;
-    g_GpuBuffers[0].draw.isbg = 1;
+    g_GpuBuffers[0].draw.isbg = g_GpuBuffers[1].draw.isbg = 1;
     SetGPUBuffRGBZero();
-    g_GpuBuffers[1].disp.isrgb24 = 0;
-    g_GpuBuffers[0].disp.isrgb24 = 0;
+    g_GpuBuffers[0].disp.isrgb24 = g_GpuBuffers[1].disp.isrgb24 = 0;
+#if REGION == REGION_EU
+    g_GpuBuffers[0].disp.screen.y = g_GpuBuffers[1].disp.screen.y = 24;
+#endif
 }
 #endif
 
@@ -810,7 +829,7 @@ void func_800E38CC(void) {
 }
 #endif
 
-#if defined(VERSION_PC)
+#ifdef PLATFORM_PSYZ
 #define IS_QUIT_REQUESTED                                                      \
     (g_IsQuitRequested || (g_TimedExit && g_Timer >= g_TimeLimit))
 extern bool g_IsQuitRequested;
@@ -821,13 +840,15 @@ extern int g_TimeLimit;
 #endif
 
 void MainGame(void) {
-#if defined(VERSION_HD)
+#if VERSION < VER_JP10
     CdlFILE fp;
 #endif
     s32 i;
 
-#if defined(VERSION_US)
-    SetVideoMode(0);
+#if REGION == REGION_EU
+    SetVideoMode(MODE_PAL);
+#elif VERSION >= VER_US
+    SetVideoMode(MODE_NTSC);
 #endif
     InitializePads();
     InitCARD(1);
@@ -856,13 +877,16 @@ void MainGame(void) {
     g_Settings.D_8003CB04 = 0;
 #endif
     g_CurrentBuffer = &g_GpuBuffers[0];
-#if defined(VERSION_US)
+#if VERSION >= VER_JP10
     SetCdPos(OFF_SD_XA_STR1);
-#elif defined(VERSION_HD)
+#else
     do {
 
     } while (CdSearchFile(&fp, "\\SD\\XA_STR1.;1") == 0);
     SetCdPos(CdPosToInt(&fp));
+#endif
+#if defined(MOD_ULTIMATE)
+    ModResidentLoad();
 #endif
     SoundInit();
     while (LoadVabData() < 0)
@@ -884,9 +908,9 @@ void MainGame(void) {
     g_GpuMaxUsage.sp = 0;
     g_GpuMaxUsage.env = 0;
 #endif
-#if defined(VERSION_US)
+#if VERSION >= VER_JP10
     g_DebugPlayer = 0;
-#elif defined(VERSION_HD)
+#else
     g_DebugPlayer = 1;
 #endif
 loop_5:
@@ -926,7 +950,7 @@ loop_5:
     D_80097904 = 0;
     D_8006C3AC = 0;
     D_80097C98 = 0;
-#if defined(VERSION_US)
+#if IS_VER_INTL
     g_softResetTimer = 0;
 #endif
     D_800978C4 = 1;
@@ -963,20 +987,30 @@ loop_5:
         }
         RenderPrimitives();
         UpdateCd();
-#if defined(VERSION_HD)
+#if VERSION < VER_JP10
         PrintGpuInfo();
 #endif
         func_800E385C(g_CurrentOT);
         DrawSync(0);
         D_801362D4 = GsGetVcount();
-#if defined(VERSION_HD)
+#if VERSION < VER_JP10
         PrintHBlankInfo();
 #endif
         VSync(D_8003C73C);
         GsClearVcount();
+#if defined(MOD_ULTIMATE)
+        // the frame flipped at once, inside the vertical blank: ReadPads
+        // runs the mod's pad-time work (src/input/pad.c: the controller
+        // exchange, rumble over the frame's sounds, subtitles, ...), which
+        // pushed the flip into the picture's top rows: a black line there
+        // with Screen: Full, more with many sounds (player report 2026-12-20,
+        // Mednafen). The pads are still read before the next update
+        PutDrawEnv(&g_CurrentBuffer->draw);
+        PutDispEnv(&g_CurrentBuffer->disp);
+#endif
         LoadPendingGfx();
         ReadPads();
-#if defined(VERSION_US)
+#if IS_VER_INTL
         if ((g_pads[0].pressed & PAD_RESETCOMBO) == PAD_RESETCOMBO) {
             if (g_pads[0].tapped & PAD_START) {
                 g_softResetTimer = 1;
@@ -989,11 +1023,19 @@ loop_5:
         } else {
             g_softResetTimer = 0;
         }
+#if VERSION >= VER_EU
+        if (g_softResetTimer >= 0x80 && !g_IsUsingCd && D_800978C4 != 0) {
+#else
         if (g_softResetTimer >= 0x80) {
+#endif
             g_softResetTimer = 0;
-#elif defined(VERSION_HD)
+#elif TARGET != TARGET_PSP
         if (g_pads[0].pressed == PAD_RESETCOMBO &&
-            g_pads[0].tapped & PAD_START && D_800978C4 != 0) {
+            g_pads[0].tapped & PAD_START &&
+#if VERSION >= VER_JP11
+            !g_IsUsingCd &&
+#endif
+            D_800978C4 != 0) {
 #endif
             ClearBackbuffer();
             func_801073C0();
@@ -1003,13 +1045,15 @@ loop_5:
             VSync(D_8003C73C);
             MuteSound();
             SetGameState(Game_Title);
-#if defined(VERSION_HD)
+#if VERSION < VER_JP10
             FntFlush(-1);
 #endif
             goto loop_5;
         }
+#if !defined(MOD_ULTIMATE)
         PutDrawEnv(&g_CurrentBuffer->draw);
         PutDispEnv(&g_CurrentBuffer->disp);
+#endif
         DrawOTag(g_CurrentOT);
         func_800EA7CC();
         func_801361F8();
@@ -1054,8 +1098,8 @@ loop_5:
         g_MapCursorTimer += D_801362D4;
         if (D_800973EC == 0 && D_800974A4 == 0) {
             g_Status.timerFrames += D_801362D4;
-            if (g_Status.timerFrames >= 60) {
-                g_Status.timerFrames -= 60;
+            if (g_Status.timerFrames >= REFRESH_RATE) {
+                g_Status.timerFrames -= REFRESH_RATE;
                 g_Status.timerSeconds++;
                 if (g_Status.timerSeconds >= 60) {
                     g_Status.timerSeconds -= 60;
@@ -1071,9 +1115,27 @@ loop_5:
                     }
                 }
             }
+#ifdef CLOCK_BUGFIX
+            g_TimerCopyFrames += D_801362D4;
+            if (g_TimerCopyFrames >= REFRESH_RATE) {
+                g_TimerCopyFrames -= REFRESH_RATE;
+                g_TimerCopySeconds++;
+                if (g_TimerCopySeconds >= 60) {
+                    g_TimerCopySeconds -= 60;
+                    g_TimerCopyMinutes++;
+                    if (g_TimerCopyMinutes >= 60) {
+                        g_TimerCopyMinutes -= 60;
+                        g_TimerCopyHours++;
+                        if (g_TimerCopyHours >= 12) {
+                            g_TimerCopyHours -= 12;
+                        }
+                    }
+                }
+            }
+#endif
         }
         rand();
-#if defined(VERSION_HD) || defined(MOD_ULTIMATE_DEBUG)
+#if VERSION < VER_JP10 || defined(MOD_ULTIMATE_DEBUG)
         FntFlush(-1);
 #endif
     }

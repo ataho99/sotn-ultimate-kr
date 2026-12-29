@@ -6,7 +6,7 @@ Appends the Japanese disc's LOGO15XA.STR (1,680 sectors, Track 1 LBA 23106..)
 verbatim to the end of the image and points the US image at it:
   * PVD volume size          (sector 16)
   * root dir record LOGO15XA.STR;1 -> new LBA / size   (sector 22)
-  * SEL.BIN and SELRIC2.BIN stream table at file offset 0xB2CC:
+  * SEL.BIN and SELRIC2.BIN stream table (its entry is looked for):
       cdOffset -> new LBA, frameCount 143 -> 168
 Mode 2 form 1 sectors that change get EDC/ECC rebuilt.  Every expected old
 value is asserted, so a drifted image fails loudly instead of being patched.
@@ -18,7 +18,7 @@ import os, struct, subprocess, sys, tempfile
 
 S = 2352
 JP_FIRST, COUNT = 23106, 1680
-OLD_CD, OLD_FRAMES, NEW_FRAMES, STREAM_OFF = 23113, 143, 168, 0xB2CC
+OLD_CD, OLD_FRAMES, NEW_FRAMES = 23113, 143, 168
 
 _F = [0] * 256; _B = [0] * 256; _E = [0] * 256
 for _i in range(256):
@@ -145,7 +145,10 @@ def main(img, jp):
         # 4) SEL.BIN / SELRIC2.BIN stream table
         for path in (("ST", "SEL", "SEL.BIN;1"), ("BIN", "SELRIC2.BIN;1")):
             lba, size = find(f, root, path)
-            lba += STREAM_OFF // 2048; off = 24 + STREAM_OFF % 2048
+            d = b''.join(bytes(sec(f, lba + k)[24:2072]) for k in range((size + 2047) // 2048))
+            at = [m for m in range(0, size - 8, 4) if d[m:m + 6] == struct.pack('<IH', OLD_CD, OLD_FRAMES)]
+            assert len(at) == 1, ("%s: the logo's stream entry is there %d times" % (path[-1], len(at)))
+            lba += at[0] // 2048; off = 24 + at[0] % 2048
             s = sec(f, lba)
             cd, fr = struct.unpack('<IH', s[off:off + 6])  # u32 cdOffset, u16 frameCount (+u16 isRGB24)
             assert (cd, fr) == (OLD_CD, OLD_FRAMES), ("%s: old stream0 %r" % (path[-1], (cd, fr)))

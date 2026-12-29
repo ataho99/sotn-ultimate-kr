@@ -8,7 +8,7 @@
     "F_TITLE0.BIN;1"
    ],
    "size": 262144,
-   "sha256": "f8d1b7e91ef15a8c9884be6b0fa540ee7b2a51f72f8fd175a1df05ed52c35dbe"
+   "sha256": "910631b8434d92a9a5f9cfd39c589286df280eb23f3acaab67c2eb84b0f9437c"
   },
   {
    "file": "F_TITLE1.BIN",
@@ -36,7 +36,21 @@
     "F_GAME.BIN;1"
    ],
    "size": 270336,
-   "sha256": "ceb72ed7dfa9fae6d98e16a6a22c9f9898b054a858ec8f860daf977974267dc6"
+   "sha256": "ceb72ed7dfa9fae6d98e16a6a22c9f9898b054a858ec8f860daf977974267dc6",
+   "ranges": [
+    [
+     180224,
+     4096
+    ],
+    [
+     188416,
+     4096
+    ],
+    [
+     268800,
+     512
+    ]
+   ]
   },
   {
    "file": "F_GAME2.BIN",
@@ -45,7 +59,30 @@
     "F_GAME2.BIN;1"
    ],
    "size": 270336,
-   "sha256": "321fa542b74143aa77e48c68878a04b6216fe4c6203f04ba380c88e3ed4ec7d2"
+   "sha256": "321fa542b74143aa77e48c68878a04b6216fe4c6203f04ba380c88e3ed4ec7d2",
+   "ranges": [
+    [
+     180224,
+     4096
+    ],
+    [
+     188416,
+     4096
+    ],
+    [
+     268800,
+     512
+    ]
+   ]
+  },
+  {
+   "file": "F_GO.BIN",
+   "path": [
+    "BIN",
+    "F_GO.BIN;1"
+   ],
+   "size": 114688,
+   "sha256": "f431c56b800b8ec8ea5a703149d849ae9c3ffe128a73257ab149c920da7df505"
   }
  ]
 }

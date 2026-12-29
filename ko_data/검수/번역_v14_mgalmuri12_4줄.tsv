@@ -727,9 +727,9 @@ accessories.h:g_AccessoryDefs:0x46:desc	장비		행운을 부르는 보석			18	
 accessories.h:g_AccessoryDefs:0x47:name	장비		라우린의 반지			13		통과	신규 번역	
 accessories.h:g_AccessoryDefs:0x47:desc	장비		24인분의 힘을 준다			18	144	통과	신규 번역	
 accessories.h:g_AccessoryDefs:0x48:name	장비		금 반지			7		통과	신규 번역	
-accessories.h:g_AccessoryDefs:0x48:desc	장비		새김말 "..착용..시계.."			23	144	통과	신규 번역	
+accessories.h:g_AccessoryDefs:0x48:desc	장비		새김말 "..인..를..시계에..라"		ゴート文字の刻印「…な……等を…時計に……よ」	23	144	통과	신규 번역	은 반지(0x49)와 번갈아 읽는 한 문장: 짝/인/우리/를/대/시계에/걸어/라 = 짝인 우리를 대시계에 걸어라(対なる我等を大時計に掲げよ). 한쪽만 고치지 말 것
 accessories.h:g_AccessoryDefs:0x49:name	장비		은 반지			7		통과	신규 번역	
-accessories.h:g_AccessoryDefs:0x49:desc	장비		새김말 "..탑..안.."			19	144	통과	신규 번역	
+accessories.h:g_AccessoryDefs:0x49:desc	장비		새김말 "짝..우리..대..걸어.."		ゴート文字の刻印「対…る我……大………掲げ…」	19	144	통과	신규 번역	금 반지(0x48)와 번갈아 읽는 한 문장: 짝/인/우리/를/대/시계에/걸어/라 = 짝인 우리를 대시계에 걸어라(対なる我等を大時計に掲げよ). 한쪽만 고치지 말 것
 accessories.h:g_AccessoryDefs:0x4A:name	장비		해골 반지			9		통과	신규 번역·30b 판정 적용	
 accessories.h:g_AccessoryDefs:0x4A:desc	장비		모두를 다스리는 황금 링!			24	144	통과	신규 번역	
 accessories.h:g_AccessoryDefs:0x4B:name	장비		레어 링			6		통과	신규 번역	

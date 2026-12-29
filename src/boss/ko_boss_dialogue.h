@@ -46,16 +46,15 @@ enum KoBossDialogueSteps {
     KO_DLG_END = 7,
 };
 
-// PSX Dialogue: prim[0..4] text lines, prim[5] portrait (upstream's
-// prim[5] + primPortrait)
-#define KO_BOSS_TEXT_PRIMS (LEN(g_Dialogue.prim) - 1)
-#define KO_BOSS_PORTRAIT g_Dialogue.prim[LEN(g_Dialogue.prim) - 1]
+// v1.6 Dialogue: prim[5] text lines, primPortrait of its own
+#define KO_BOSS_TEXT_PRIMS LEN(g_Dialogue.prim)
+#define KO_BOSS_PORTRAIT g_Dialogue.primPortrait
 #define KO_BOSS_RED_LINE_COUNT 72
 
-// KO_ENGTAB (94 x u16 at 0x8009EF00) and KO_PROMO_TBL (0x8009F000), DRA
+// KO_ENGTAB (94 x u16 at 0x801F0020) and KO_PROMO_TBL (0x801F00DC), DRA
 // resident, as src/st/rcen/cutscene.c
-#define KO_BOSS_ENGTAB ((const u16*)0x8009EF00)
-#define KO_BOSS_PROMO ((const u16*)0x8009F000)
+#define KO_BOSS_ENGTAB ((const u16*)0x801F0020)
+#define KO_BOSS_PROMO ((const u16*)0x801F00DC)
 #define KO_BOSS_LINE_V(n) (((n) * 16) + CUTSCENE_UNK3_RECT_Y)
 
 // 1 = drawn (12x16 cell into line buffer nextCharY at nextCharX); 0 = no KO

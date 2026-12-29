@@ -79,8 +79,11 @@ GROUPS = 18  # 128-byte sound groups per sector
 SM_AUDIO, SM_EOF = 0x04, 0x80
 CODING_STEREO = 0x01  # 37.8 kHz, 4 bit; bit 0 clear = mono
 # JP-only voices (the US disc keeps them, nothing plays them on US) and the
-# debug stage MAD's BGM (0x34B)
-JP_IDS = list(range(0x341, 0x358)) + list(range(0x52E, 0x531))
+# debug stage MAD's BGM (0x34B). The cast's messages 0x344-0x34B are kept:
+# the Librarian's Sound test plays them with the JP dub (src/audio/
+# lib_sound_test_cast.h, 2026-12-09)
+JP_IDS = (list(range(0x341, 0x344)) + list(range(0x34C, 0x358)) +
+          list(range(0x52E, 0x531)))
 SILENT_SECTORS = 2
 # 0.9.2: JP PS1 id 0x33D (cfg idx 0x3D: cd 0x64D0, unk228 0x1893, file 30 ch 6, vol 0x7A) is the prologue Moonlight
 # Nocturne with the Japanese narration mixed in (US 0x340 = the same tune, music only).  It replaces US cfg idx 0x40

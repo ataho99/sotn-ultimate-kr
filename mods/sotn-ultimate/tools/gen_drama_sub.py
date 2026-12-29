@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # gen_drama_sub.py -- the Drama cd screen's subtitle TEST strings (094_21): the prologue scroll's own Korean lines, no transcription.
-# -> mods/sotn-ultimate/src/menu/mod_drama_sub_str.h  (12px glyph codes F0xx big endian, ASCII raw, space 0x20; plain NUL-terminated
+# -> mods/sotn-ultimate/src/main_menu/mod_drama_sub_str.h  (12px glyph codes F0xx big endian, ASCII raw, space 0x20; plain NUL-terminated
 # C strings in SEL's .rodata: the ARC_KO A-gap that holds the other sound strings has too little room)
 # Not run by the build (the header is checked in); run it by hand after editing LINES:  python3 mods/sotn-ultimate/tools/gen_drama_sub.py
 import io
@@ -13,7 +13,7 @@ from ko_paths import KO_WK  # noqa: E402
 import ko_font_profile as FP  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-OUT = os.path.join(REPO, 'mods/sotn-ultimate/src/menu/mod_drama_sub_str.h')
+OUT = os.path.join(REPO, 'mods/sotn-ultimate/src/main_menu/mod_drama_sub_str.h')
 P4 = KO_WK + '/P4시험/'
 # (start second after the track starts, text)
 LINES = [

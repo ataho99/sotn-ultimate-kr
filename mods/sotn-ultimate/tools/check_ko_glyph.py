@@ -63,7 +63,7 @@ def main():
     dra = io.open(os.path.join(ROOT, "src/dra/dra.h"), encoding="utf-8").read()
     cnt = int(re.search(r"#define KO_GLYPH_COUNT (\d+)", dra).group(1))
     cb = int(re.search(r"#define KO_GLYPH_CELL_BYTES (\d+)", dra).group(1))
-    if cnt != cells or cb != CELL:
+    if cnt != cells + 64 or cb != (16 if CELL == 23 else CELL):  # (v1.6: the game holds the 23 B cells in 16, ko_glyph_cell16.py)
         fail("dra.h KO_GLYPH_COUNT %d / CELL_BYTES %d != block %d / %d" % (cnt, cb, cells, CELL))
     has12 = bool(re.search(r"(?m)^#define KO_GLYPH_12COL", dra))
     if has12 != (CELL == 23):
@@ -71,7 +71,7 @@ def main():
     mp = rd(WK + MAPNAME)
     codes = {}
     for ch, code in mp:
-        if not (BASE <= code < BASE + cells):
+        if not (BASE - 64 <= code < BASE + cells):
             fail("code %04X of %s outside cells" % (code, ch))
         codes.setdefault(code, []).append(ch)
     dup = {c: v for c, v in codes.items() if len(v) > 1}
@@ -102,8 +102,9 @@ def main():
             fail("promo table slot %02X" % slot)
         n += 1
     pa = int(re.search(r"#define KO_PROMO_TBL_ADDR (0x[0-9A-Fa-f]+)", dra).group(1), 16)
-    if not (0x8009EFBC <= pa and pa + 224 <= 0x8009F500):
-        fail("promo table 0x%08X not inside the ARC zero gap 0x8009EFBC..0x8009F500" % pa)
+    area = io.open(os.path.join(ROOT, "mods/sotn-ultimate/include/mod/korean.h"), encoding="utf-8").read()
+    if pa != int(re.search(r"#define KO_AREA_PROMO (0x[0-9A-Fa-f]+)", area).group(1), 16):
+        fail("promo table 0x%08X is not KO_AREA_PROMO" % pa)
     for f in os.listdir(os.path.join(ROOT, "src/st")):
         for g in ("cutscene.c", "e_cutscene_dialogue.c"):
             p = os.path.join(ROOT, "src/st", f, g)
@@ -118,7 +119,7 @@ def main():
     inv = {v: k for k, v in mp}
     pat = re.compile(re.escape(chr(92)) + "x([Ff][0-3])" + re.escape(chr(92)) + "x([0-9A-Fa-f]{2})")
     seen = set()
-    for f in ("src/st/lib/e_shop.c", "src/st/lib/ko_lib_names.h", "src/st/sel/2C048.c"):
+    for f in ("src/st/lib/e_shop.c", "src/st/lib/ko_lib_names.h", "src/st/sel/select.c"):
         t = io.open(os.path.join(ROOT, f), encoding="utf-8").read()
         for mm in pat.finditer(t):
             c = (int(mm.group(1), 16) << 8) | int(mm.group(2), 16)
@@ -189,8 +190,8 @@ def main():
                 p2 = os.path.join(ROOT, "src/st", f2, g)
                 if os.path.exists(p2):
                     t2 = io.open(p2, encoding="utf-8").read()
-                    if "0x8009F000" in t2:
-                        if "KO_ENG_ADV" not in t2 or "0x8009EF00" not in t2:
+                    if "0x801F00DC" in t2:
+                        if "KO_ENG_ADV" not in t2 or "0x801F0020" not in t2:
                             fail("%s: promotion hook present but no KO_ENG_ADV engtab hook" % p2)
                         nuse += 1
         print("ascii advance: KO_ENG_ADV ok in %d dialogue files, profile %s" % (nuse, adv))
@@ -219,10 +220,8 @@ def main():
         fail("cutscene_unk4.h text sprite no longer uses KO_TEXT_DX / KO_TEXT_EXTRA_W")
     # 7. big-label sheet (gen_ko_sheet2.py): dra.h addresses <-> ko_sheet2.bin, glyphs in the map
     sh2 = open(WK + "ko_sheet2.bin", "rb").read()
-    base = int(re.search(r"#define KO_SHEET2_ADDR (0x[0-9A-Fa-f]+)", dra).group(1), 16)
-    up2 = int(re.search(r"#define KO_SHEET_UPLOAD2 [(][(]const char[*][)](0x[0-9A-Fa-f]+)[)]", dra).group(1), 16)
-    if up2 != base:
-        fail("KO_SHEET_UPLOAD2 0x%X != KO_SHEET2_ADDR 0x%X" % (up2, base))
+    if "#define KO_SHEET_UPLOAD2 ((const char*)MOD_KIT_SHEET2)" not in dra:
+        fail("KO_SHEET_UPLOAD2 is not the start of ko_sheet2.bin")
     codes2 = []
     i = 0
     while sh2[i] != 0:
@@ -233,10 +232,10 @@ def main():
         fail("sheet2 upload list: %d codes, some not in the glyph map" % len(codes2))
     seen = []
     for nm in ("ATK", "DEF", "HEAD", "BODY", "CLOAK", "OTHER", "HOLDER"):
-        m5 = re.search(r"#define KO_SHEET_%s [(][(]const char[*][)](0x[0-9A-Fa-f]+)[)]" % nm, dra)
+        m5 = re.search(r"#define KO_SHEET_%s [(][(]const char[*][)]MOD_KIT_SHEET2 [+] (0x[0-9A-Fa-f]+)[)]" % nm, dra)
         if not m5:
             fail("dra.h lacks KO_SHEET_%s" % nm)
-        off = int(m5.group(1), 16) - base
+        off = int(m5.group(1), 16)
         if not (0 < off < len(sh2)):
             fail("KO_SHEET_%s outside ko_sheet2.bin" % nm)
         j = off
@@ -252,12 +251,12 @@ def main():
     # 8px equipment-name plate: every name character must have a plate cell whose code is its glyph-map code
     # (a missing one is drawn as a blank, a stale code as another glyph: 숏 / 발 / 멜 bugs)
     import struct
-    pb = open(WK + "ko_8p_block_251.bin", "rb").read()
+    pb = open(WK + __import__("ko_font_profile").PLATE, "rb").read()
     pn = struct.unpack("<H", pb[:2])[0]
     pcodes = set(struct.unpack("<%dH" % pn, pb[2:2 + pn * 2]))
-    eqc = io.open(os.path.join(ROOT, "mods/sotn-ultimate/src/menu/eq_core.c"), encoding="utf-8").read()
-    pinned = re.search(r"if [(]n == ([0-9]+)[)]", eqc)
-    if not pinned or int(pinned.group(1)) != pn or len(pb) != 2 + pn * 10 or len(pb) > 4096:
+    eqc = io.open(os.path.join(ROOT, "mods/sotn-ultimate/include/mod/ko_opt_txt.h"), encoding="utf-8").read()
+    pinned = re.search(r"#define KO_8P_COUNT ([0-9]+)", eqc)
+    if not pinned or int(pinned.group(1)) != pn or len(pb) != 2 + pn * 10 or len(pb) > 0x801F19B0 - 0x801F0900:  # (mod/korean.h KO_AREA_NAMES - KO_AREA_8P)
         fail("8px plate: count %d / size %d, eq_core.c KO_8pValid pins %s" % (pn, len(pb), pinned and pinned.group(1)))
     codes13 = dict(mp)
     miss = []
@@ -273,7 +272,7 @@ def main():
     if miss:
         fail("equipment names with characters missing from the 8px plate: %s" % miss[:12])
     print("8px plate: %d cells," % pn + " every equipment-name character has a cell with its v13p code")
-    # the Extra settings popup (xset: rows of 번역_설정화면.tsv, mods/sotn-ultimate/src/menu/sysopt.c): every 8px
+    # the Extra settings popup (xset: rows of 번역_설정화면.tsv, mods/sotn-ultimate/src/pause_menu/sysopt.c): every 8px
     # label/value character needs a plate cell (Hangul: its glyph-map code, ASCII: its value); the info bar
     # string (12px) every Hangul in the glyph map
     xmiss, xch, xbar = [], set(), set()

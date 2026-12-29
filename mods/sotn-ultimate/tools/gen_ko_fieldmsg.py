@@ -35,8 +35,15 @@ MAX_W = 0xFC
 PLACEHOLDER = ("", "TODO")
 
 
-FIELD_BASE = 0x8009F300  # dra.h KO_FIELD_BASE (ARC_KO.BIN zero gap, build_ko_trial.sh asserts it)
-SLOT = 0x80
+def area(name):
+    """an address of the resident pack (mod/korean.h)"""
+    import re as _re
+    t = io.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../include/mod/korean.h"), encoding="utf-8").read()
+    return int(_re.search(r"#define KO_AREA_%s (0x[0-9A-Fa-f]+)" % name, t).group(1), 16)
+
+
+FIELD_BASE = area("FIELD")
+SLOT = 0x38
 ORDER = ["mist_alucard", "mist_richter", "sealed_door", "no4_bridge"]
 BIN = KO_WK + "/P4시험/ko_field.bin"
 

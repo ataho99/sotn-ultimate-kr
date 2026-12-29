@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Saturn port mod: the Ultimate balance's pause menu for Richter and the
-# Marias, its drawing code (mods/sotn-ultimate/src/menu/charmenu.c) ->
+# Marias, its drawing code (mods/sotn-ultimate/src/pause_menu/charmenu.c) ->
 # 12 sectors after build/us/ARC_F2.BIN's MOD_ARC_F_LEN bytes (Alucard's
 # sprites + the Extra settings code, all g_LbaBinAlucard reads; a new file
 # in BIN/ would move the retail ones). Run after build_sysopt.sh, which
@@ -18,7 +18,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 OUT=build/us/mod/charmenu
 mkdir -p "$OUT"
-MAGIC=$(grep -hoE "#define MOD_CHARMENU_MAGIC 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h | awk '{print $3}')
+MAGIC=$(grep -hoE "#define MOD_CHARMENU_MAGIC 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h mods/sotn-ultimate/include/mod/*.h | awk '{print $3}')
 PIX=$(mipsel-linux-gnu-nm build/us/dra.elf | awk '$3=="g_Pix"{print $1}')
 if [ -z "$PIX" ]; then
     echo "FAIL charmenu: g_Pix not in dra.elf"; exit 1
@@ -26,35 +26,44 @@ fi
 ADDR=$(printf "0x%08X" $((0x$PIX + 0x2000)))
 echo "$ADDR" > "$OUT/addr.txt" # (build_disc.sh checks it after make disk)
 
-# KO: the 8px renderer is called by its absolute address (charmenu.c KO_EQUIP_SEL)
+# KO: its code ends where the menu kit starts (mod/korean.h MOD_KIT_OFF); the portrait is linked apart, at the file's head
+KIT=24576; POR=""; POR_LD=""
 if grep -q "MOD_CHARMENU_KO" <<<"${CHARMENU_DEFS:-}"; then
-    EQSEL=$(grep -hoE "#define KO_EQUIP_SEL 0x[0-9A-Fa-f]+" src/dra/dra.h | awk '{print $3}')
-    CMSEL=$(grep -hoE "#define KO_EQUIP_SEL 0x[0-9A-Fa-f]+" mods/sotn-ultimate/src/menu/charmenu.c | awk '{print $3}')
-    if [ -z "$EQSEL" ] || [ "$EQSEL" != "$CMSEL" ]; then
-        echo "FAIL charmenu: KO_EQUIP_SEL in charmenu.c ($CMSEL) differs from src/dra/dra.h ($EQSEL)"; exit 1
-    fi
-    EQOV=$(grep -hoE "#define KO_EQUIP_OV 0x[0-9A-Fa-f]+" src/dra/dra.h | awk '{print $3}')
-    CMOV=$(grep -hoE "#define KO_EQUIP_OV 0x[0-9A-Fa-f]+" mods/sotn-ultimate/src/menu/charmenu.c | awk '{print $3}')
-    if [ -z "$EQOV" ] || [ "$EQOV" != "$CMOV" ]; then
-        echo "FAIL charmenu: KO_EQUIP_OV in charmenu.c ($CMOV) differs from src/dra/dra.h ($EQOV)"; exit 1
-    fi
+    KIT=$(($(grep -hoE "#define MOD_KIT_OFF 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/mod/korean.h | awk '{print $3}')))
+    PLEN=$(($(grep -hoE "#define MOD_KOMENU_POR 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/mod/korean.h | awk '{print $3}')))
+    POR="$OUT/charmenu_por.o"
+    POR_LD="    .por $(printf 0x%X $((ADDR - PLEN))) : { $POR(.rodata .rdata .data) }"
+cc_ko() { # source object [defs]: the mod code's pipeline
+    VERSION=us mipsel-linux-gnu-cpp -Iinclude -Iinclude/psxsdk -Isrc/dra -lang-c \
+        -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
+        -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
+        -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR "${@:3}" \
+        "$1" | tools/sotn_str/target/release/sotn_str process --sjis |
+        bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
+            -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
+            -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
+        bin/cmaspsx 2.34 |
+        mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
+            -O1 -G0 -o "$2"
+}
+    cc_ko mods/sotn-ultimate/src/pause_menu/charmenu_por.c "$POR" $CHARMENU_DEFS
 fi
 VERSION=us mipsel-linux-gnu-cpp -Iinclude -Iinclude/psxsdk -Isrc/dra -lang-c \
     -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
     -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
     -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR ${CHARMENU_DEFS:-} \
-    mods/sotn-ultimate/src/menu/charmenu.c | tools/sotn_str/target/release/sotn_str process |
-    iconv --from-code=UTF-8 --to-code=Shift-JIS |
+    mods/sotn-ultimate/src/pause_menu/charmenu.c | tools/sotn_str/target/release/sotn_str process --sjis |
     bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
         -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
         -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
-    python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+    bin/cmaspsx 2.34 |
     mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
         -O1 -G0 -o "$OUT/charmenu.o"
 
 # every DRA symbol it uses (this build's addresses)
 : > "$OUT/syms.txt"
 for s in $(mipsel-linux-gnu-nm -u "$OUT/charmenu.o" | awk '{print $2}'); do
+    if [ -n "$POR" ] && [[ $s == g_Cm* ]]; then continue; fi # (the portrait: charmenu_por.o)
     a=$(mipsel-linux-gnu-nm build/us/dra.elf | awk -v s="$s" '$3==s{print $1}')
     if [ -z "$a" ]; then # (main / SDK symbols: config/symbols.us.txt)
         a=$(awk -v s="$s" '$1==s{sub(/;/,"",$3); sub(/^0x/,"",$3); print $3}' config/symbols.us.txt)
@@ -66,6 +75,7 @@ for s in $(mipsel-linux-gnu-nm -u "$OUT/charmenu.o" | awk '{print $2}'); do
 done
 cat > "$OUT/charmenu.ld" <<EOF
 SECTIONS {
+$POR_LD
     . = $ADDR;
     .text $ADDR : SUBALIGN(4) { *(.text) }
     .rodata : { *(.rodata*) *(.rdata) }
@@ -76,7 +86,7 @@ SECTIONS {
 EOF
 mipsel-linux-gnu-ld -nostdlib --no-check-sections -Map "$OUT/charmenu.map" \
     -T "$OUT/charmenu.ld" -T "$OUT/syms.txt" \
-    -o "$OUT/charmenu.elf" "$OUT/charmenu.o"
+    -o "$OUT/charmenu.elf" "$OUT/charmenu.o" $POR
 # it is copied to g_Pix[1] as is: .text must start exactly there (g_Pix[1]
 # is not 16-byte aligned; an aligned .text would put every address off)
 vma=$(mipsel-linux-gnu-objdump -h "$OUT/charmenu.elf" | awk '$2==".text"{print $4}')
@@ -92,10 +102,20 @@ size=$(stat -c %s "$OUT/charmenu.bin")
 if [ "$(od -An -tx4 -N4 "$OUT/charmenu.bin" | tr -d ' ')" != "$(printf %08x $MAGIC)" ]; then
     echo "FAIL charmenu: the header is not first"; exit 1
 fi
-if [ "$size" -gt 24576 ]; then
-    echo "FAIL charmenu: $size bytes, $((size - 24576)) over g_Pix[1..3]"; exit 1
+if [ "$size" -gt $KIT ]; then
+    echo "FAIL charmenu: $size bytes, $((size - KIT)) over its room ($KIT)"; exit 1
 fi
-LEN=$(grep -hoE "#define MOD_ARC_F_LEN 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h | awk '{print $3}')
+if [ -n "$POR" ]; then # KO: <name>.bin and <name>_por.bin for build_komenu.sh; the retail place in ARC_F2.BIN stays, empty
+    NAME=charmenu_ric; if [ "${1:-}" = --only ]; then NAME=charmenu_maria; fi
+    cp "$OUT/charmenu.bin" "$OUT/$NAME.bin"
+    mipsel-linux-gnu-objcopy -O binary -j .por "$OUT/charmenu.elf" "$OUT/${NAME}_por.bin"
+    psz=$(stat -c %s "$OUT/${NAME}_por.bin")
+    if [ "$psz" -lt 4000 ] || [ "$psz" -gt "$PLEN" ]; then echo "FAIL charmenu: the portrait is $psz bytes (room $PLEN)"; exit 1; fi
+    echo "charmenu ($NAME): $size bytes at $ADDR, $((KIT - size)) free, portrait $psz of $PLEN"
+    if [ "${1:-}" = --only ]; then exit 0; fi
+    : > "$OUT/charmenu.bin"
+fi
+LEN=$(grep -hoE "#define MOD_ARC_F_LEN 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h mods/sotn-ultimate/include/mod/*.h | awk '{print $3}')
 if [ "$(stat -c %s build/us/ARC_F2.BIN)" -ne $((LEN)) ]; then
     echo "FAIL charmenu: build/us/ARC_F2.BIN is not MOD_ARC_F_LEN long (run build_sysopt.sh first)"; exit 1
 fi

@@ -34,7 +34,7 @@ STAGES = {
     "strwrp": "disks/us/ST/RWRP/RWRP.BIN",
     "strno4": "disks/us/ST/RNO4/RNO4.BIN",
     "strno0": "disks/us/ST/RNO0/RNO0.BIN",
-    # the Saturn's Maria boss fight (mods/sotn-ultimate/src/maria_saturn/mod_maria_boss.h)
+    # the Saturn's Maria boss fight (mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss.h)
     "stcen": "disks/us/ST/CEN/CEN.BIN",
     # the Saturn's 164-entry enemy list (src/st/lib/mod_bestiary.h)
     "stlib": "disks/us/ST/LIB/LIB.BIN",
@@ -53,16 +53,16 @@ STAGES = {
     "borbo6": "disks/us/BOSS/RBO6/RBO6.BIN",
 }
 
-# Intended value changes: SEL's own stage table has TE1-TE4 rows whose
+# Intended value changes: SEL's own stage table has TE1-TE5 rows whose
 # VH/VB lengths come from lba_us.h (the same retail values in all), and the
-# Garden's, the Prison's, the Hell Garden's and the Soul Prison's sound banks
-# (TE1-TE4's slots, mods/sotn-ultimate/tools/gen_gdn_sounds.py, gen_prs_sounds.py,
+# Garden's, the Prison's, the Hell Garden's, the Soul Prison's and the boss stage's banks
+# (TE1-TE5's slots, builder/src/stage_sounds.ts; gen_gdn_sounds.py, gen_prs_sounds.py,
 # gen_rgdn_sounds.py, gen_rprs_sounds.py) changed them. Allowed:
 # (overlay, retail value) -> the lba_us.h constants the built value may equal.
 lba = dict(re.findall(r"#define (\w+) (0x[0-9A-Fa-f]+)", open("include/lba_us.h").read()))
 INTENDED = {
-    ("stsel", 0x1820): {int(lba["ST_TE%d_VH_LEN" % i], 16) for i in (1, 2, 3, 4)},
-    ("stsel", 0x1A700): {int(lba["ST_TE%d_VB_LEN" % i], 16) for i in (1, 2, 3, 4)},
+    ("stsel", 0x1820): {int(lba["ST_TE%d_VH_LEN" % i], 16) for i in (1, 2, 3, 4, 5)},
+    ("stsel", 0x1A700): {int(lba["ST_TE%d_VB_LEN" % i], 16) for i in (1, 2, 3, 4, 5)},
     # NO3's row: its bank gained the horse ride's hoofbeats
     # (mods/sotn-ultimate/tools/gen_no3_sounds.py)
     ("stsel", 0x19AD0): {int(lba["ST_NO3_VB_LEN"], 16)},
@@ -102,6 +102,18 @@ KO_DATA_OBJS = {
     "stst0": ["build/us/src/st/st0/cutscene_data.c.o"],
 }
 
+# Alucard's packed menu in the never used ends of a full stage's tile tables (ko_menu_pack.py): the exact bytes, over retail zeros
+KO_TAILS = {}
+if os.environ.get("MOD_KO") == "1" and os.path.exists("build/us/mod/kobank/banks.json"):
+    sys.path.insert(0, "mods/sotn-ultimate/tools")
+    import ko_menu_pack as MP
+    _menu = MP.pack()
+    for _n, _v in json.load(open("build/us/mod/kobank/banks.json"))["stage"].items():
+        if len(_v.get("menu") or []) > 1:
+            KO_TAILS["st" + _n.lower()] = [(a - 0x80180000, x) for a, x in MP.blocks(_v["id"], _v["menu"], *_menu)]
+            if "far" in _v:
+                KO_TAILS["st" + _n.lower()].append((int(_v["far"], 16) - 0x80180000, open("build/us/mod/kobank/song/%s_far.bin" % _n, "rb").read()))
+
 # Overlays whose end (BSS included) must stay below a fixed buffer: the
 # castle map / save buffers at 0x801E0000+ (CASTLE_MAP_PTR), for every stage
 # (v1.3: NO3's horse ride neigh once ran past it unnoticed)
@@ -140,6 +152,12 @@ for name, retail_path in STAGES.items():
     for off, size in PSP_EDITS.get(name, []):
         # word-aligned cover of the range (the check walks words)
         edited.append((off & ~3, off + size))
+    for off, x in KO_TAILS.get(name, []):
+        if built[off:off + len(x)] == x and not any(retail[off:off + len(x)]):
+            edited.append((off, off + len(x)))
+        else:
+            print(f"FAIL {name}: the packed menu's place at {base + off:#x}")
+            status = 1
     for bp in KO_BOSS:
         if bp.get("find"):
             # speaker name plates: located by pattern in the built BIN (the KO code moves most of them)

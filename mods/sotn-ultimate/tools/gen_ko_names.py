@@ -187,8 +187,10 @@ def relic_en_rows():
     txt = io.open(CONFIG, encoding="utf-8").read()
     a = txt.index("RelicDesc g_RelicDefs[] = {")
     b = txt.index("EnemyDef g_EnemyDefs[]", a)
+    # (v1.6: the prototype's own row, #if VERSION == VER_USPROTO ... #else, is not in this build)
+    body = re.sub(r'#if VERSION == VER_USPROTO.*?#else', '', txt[a:b], flags=re.S)
     out = []
-    for m in re.finditer(r'^\s*\{"((?:[^"\\]|\\.)*)", "', txt[a:b], re.M):
+    for m in re.finditer(r'^\s*\{"((?:[^"\\]|\\.)*)", "', body, re.M):
         if m.group(1):  # skip the blank row 31 ({"", "", 0, 0, 0})
             out.append(m.group(1))
     return out

@@ -87,13 +87,20 @@ def main():
                 print("FAIL build_arcf3: sprite %d header mismatch" % s["sprite"], file=sys.stderr)
                 sys.exit(1)
             data[off - 4:off] = hdr_new
-    # G-033: the retail faces after MOD_ARC_F_LEN (0x34000), read back when the
-    # costume goes to Default (src/menu/sysopt.c): menu 64x96 and dialogue
-    # 48x72 pixels (8 bit), the 125 colours both use. The game reads this part
-    # of ARC_F2 only
+    # G-033: the faces after MOD_ARC_F_LEN (0x34000), read by src/menu/sysopt.c: the
+    # retail set, then Genya's: menu 64x96 and dialogue 48x72 pixels (8 bit), the 125
+    # colours of each. The game reads this part of ARC_F2 only
     blob = retail_faces()
-    assert 0x34000 + 0x2800 <= n, n
-    data[0x34000:0x36800] = blob + bytes(0x2800 - len(blob))
+    pix, col = blob[:-250], blob[-250:]
+    F = json.load(io.open(os.path.join(ROOT, "ko_data/genya_face.json"), "r", encoding="utf-8"))
+    menu, dlg = F["menu_genya"], F["dialogue_genya"]
+    gpix = bytes.fromhex(menu["pix"]) + bytes.fromhex(dlg["pix"])
+    assert len(gpix) == len(pix) and max(gpix) < 64
+    # Genya's use the first 64 colours; the other 61 stay the retail ones
+    gcol = b"".join(bytes.fromhex(f["clut"])[:128] + col[128:] for f in (menu, dlg))
+    for at, b in ((0x34000, pix + col + col), (0x36800, gpix + gcol)):
+        assert len(b) <= 0x2800 and at + 0x2800 <= n, (len(b), n)
+        data[at:at + 0x2800] = b + bytes(0x2800 - len(b))
     io.open(ARC3, "wb").write(bytes(data))
     # palette header refresh (same bytes as W-007 apply script)
     raw = bytes.fromhex(J["clut_new"])

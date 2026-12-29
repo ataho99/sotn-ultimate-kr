@@ -4,9 +4,10 @@
 // (src/servant/play_sfx.h) call SubCmd (header entry +20) when the XA voice starts / ends; R1Tick (every frame of play) calls SubFollow.
 //  * Text: the 8px plate (KO_8P, resident at 0x801F2000: u16 count, count x u16 glyph code, count x 8 B 1bpp cell) + the aux cells of sub_str.h
 //    (gen_ko_sub8.py) for the characters the plate lacks. Every glyph is expanded to a 4 bit 8x8 tile (ink = index 8 of the dialogue window's clut
-//    0x1A1, like the 12px subtitle), uploaded with LoadImage into VRAM tpage 0x10 rows y 480 / 488 (x half-words 18 + 2 * column, clear of the
+//    0x1A1, like the 12px subtitle), uploaded with LoadImage into a blank band of the common graphics sheet, VRAM x 800..831 y 424..479 (tpage 0x1C, 16 cells a row; it was x 18.. y 480..511, which
+//    Olrox's fire pillar and other off-screen boss effects clear: every one of them is left of x 576; clear of the
 //    dialogue buffers y 384..447, the name cells y 448..463, the pickup popup y 464 and Maria's x 0..17) and drawn as an 8x8 SPRT.
-//  * Primitive marker (type SPRT + priority + tpage 0x10): after a room / stage load the buffer is rebuilt; an index is freed only while the head still
+//  * Primitive marker (type SPRT + priority + tpage 0x1C): after a room / stage load the buffer is rebuilt; an index is freed only while the head still
 //    carries it. Failure = no subtitle, never a wait.
 //  * SUB_SHADOW: a second set of sprites, black (DRAW_COLORS, colour 0) one pixel right and down, behind the text.
 //  * The short SPU shouts of the sword / Nose Devil / Sprite familiars (ids 0x885-0x8B8) have no end event: they go through the game's PlaySfx slot in
@@ -15,6 +16,7 @@
 //  * The state is .data (non-zero start values): the area has no .bss.
 #include <game.h>
 #include "sub_str.h"
+#include "ko_voice.h"
 
 #ifndef SUB_SHADOW
 #define SUB_SHADOW 1 // 1 = black shadow behind the white text, 0 = plain
@@ -27,53 +29,46 @@
 #define SUB_FAM_G 0x64
 #define SUB_FAM_B 0x2D
 #endif
-// shadow (#3845, the user chose "only the lower-right shadow", replacing the #3843 8-direction outline): every line, all six colours, one black set 1 px right and down
-// behind the text. The code keeps the shadow-set count as a constant (FLD_OLMAX) so more offsets can be added to g_OlOff without touching the layouts.
-#define FLD_OLMAX 1
-#define FLD_NK(c) 1
-static const s8 g_OlOff[FLD_OLMAX][2] = {{1, 1}};
-#define SUB_NK 1
+// shadow (#3845, the user chose "only the lower-right shadow"): every line, all six colours, one black set 1 px right and down behind the text
 #define SUB_ENTITY 4 // SERVANT_ENTITY_INDEX
-#define SUB_PRIO_TEXT 0x1F0
-#define SUB_PRIO_SHADOW 0x1EF
-#define SUB_COLMAX 23 // cells per row in VRAM (46 half-words from x 18 to 63)
-#define SUB_PLATE 0x801F2000
+#define SUB_PRIO_TEXT 0x1F2 // over the HP bar (0x1F0)
+#define SUB_PRIO_SHADOW 0x1F1
+#define SUB_COLMAX 23 // cells per row of text; in VRAM the rows follow each other, 16 cells a line (the familiar's two, the player's, the boss's: 92 of 112)
+#define SUB_TPAGE 0x1C
+#define SUB_VX 800
+#define SUB_VY 424
+#define SUB_PLATE KO_AREA_8P
 #define SPU_SLOT ((volatile u32*)0x8003C7DC) /* g_api.PlaySfx */
 extern void PlaySfx(s32 sfxId); // the DRA's own function (the slot's original value; resolved against the built DRA by build_newarea.sh)
-extern s32 VSync(s32 mode);
 
-static s32 g_SubPrim = -1; // the first sprite (shadows first when SUB_SHADOW, then the text); -1: none
-static s32 g_SubCount = 1; // glyph sprites per set (non-zero start: a zero static would be .bss, which this area does not have)
-static s32 g_SubLine = -1; // the shown line's index in g_KoSub8Lines
-static const char* g_SubR0 = ko_song_empty; // the rows on screen (non-null start: no .bss)
-static const char* g_SubR1 = ko_song_empty;
-static s32 g_SubTimer = -1; // frames left of a timed (SPU) line; -1: none
+// the lines on screen, one of each kind: the familiar's (or a voice's no text box shows), the player's shout, the boss's
+typedef struct {
+    s32 prim;       // the first sprite (shadows first, then the text); -1: none
+    s32 cnt;        // glyph sprites per set
+    s32 timer;      // frames left; -1: until LineFree
+    s32 ent;        // whose (his index in g_Entities), -1: a fixed spot
+    s32 id;         // his id (another there: he is gone, the line stays where he was)
+    s32 dy;         // from his position down to the line (< 0: over him)
+    s32 x, y;
+    u32 rgb;
+    const char* r0; // the rows (r1 may be empty)
+    const char* r1;
+} SubLine;
+#define LINE_OFF {-1, 0, -1, -1, 0, 0, 0, 0, 0, ko_song_empty, ko_song_empty}
+static SubLine g_Lines[3] = {LINE_OFF, LINE_OFF, LINE_OFF};
+#define LINE_FAM (&g_Lines[0])
+#define LINE_BOSS (&g_Lines[2])
 static u32 g_SpuOrig = 1;   // the PlaySfx the slot held before our hook (non-zero start)
-static u32 g_FldStamp = 1; // g_GameTimer of the last frame a player line was shown (the player wins over a familiar of the same tick)
+#ifdef SUB_DEBUG
 static s32 g_SubDbg = 1;   // SUB_DEBUG
 static s32 g_SpuDbg = 1;   // SUB_DEBUG: a test writes an SPU id here: it is played through the game's PlaySfx slot like a familiar overlay does   // SUB_DEBUG: a test writes a voice id here (> 1) and the next SubFollow shows it
+#endif
 
 static s32 SubAdv(u8 c) {
     if ((c & 0xFC) == 0xF0) {
         return 8; // Hangul / ellipsis
     }
     return c == '?' ? 6 : 4; // space, , . ! ?
-}
-
-static void SubFree(void) {
-    s32 i = g_SubPrim;
-
-    g_SubPrim = -1;
-    g_SubLine = -1;
-    g_SubTimer = -1;
-    if (i < 0 || i >= MAX_PRIM_COUNT) {
-        return;
-    }
-    if (g_PrimBuf[i].type != PRIM_SPRT || g_PrimBuf[i].tpage != 0x10 ||
-        (g_PrimBuf[i].priority != SUB_PRIO_TEXT && g_PrimBuf[i].priority != SUB_PRIO_SHADOW)) {
-        return;
-    }
-    FreePrimitives(i);
 }
 
 // the 8 B cell of a glyph code: the aux cells first, then the plate; NULL when neither has it
@@ -92,64 +87,63 @@ static const u8* SubCell(u16 code) {
             return plate + 2 + n * 2 + i * 8;
         }
     }
-    return NULL;
+    return KO_VOICE->cell(code);
 }
 
-// walks the line's rows and calls back per glyph: mode 0 = count + upload, mode 1 = place. (one routine so SHOW and FOLLOW lay out identically)
-static void SubLayout(s32 mode) {
-    const u8* row[2];
+#define SUB_STEP(p) (((*(p) & 0xFC) == 0xF0) ? 2 : 1)
+
+// (v1.6: one set of routines for the familiars' lines and the field voices, which look the same; they were two copies)
+static void RowPrimFree(s32 i) {
+    if (i < 0 || i >= MAX_PRIM_COUNT) {
+        return;
+    }
+    if (g_PrimBuf[i].type != PRIM_SPRT || g_PrimBuf[i].tpage != SUB_TPAGE ||
+        (g_PrimBuf[i].priority != SUB_PRIO_TEXT && g_PrimBuf[i].priority != SUB_PRIO_SHADOW)) {
+        return;
+    }
+    FreePrimitives(i);
+}
+
+// a row's glyph sprites (spaces have none)
+static s32 RowCount(const char* s) {
     const u8* p;
-    Primitive* t;
-    Primitive* sh[FLD_OLMAX];
-    Entity* e;
+    s32 n = 0;
+
+    for (p = (const u8*)s; *p; p += SUB_STEP(p)) {
+        if (*p != 0x20) {
+            n++;
+        }
+    }
+    return n;
+}
+
+// one row, centred on px: the shadow sprites from *shp on, the text ones from t on; vy = its first cell in VRAM; mode 0: upload + style, then place; 1: place
+// only. Returns the next text sprite (*shp: the next shadow one)
+static Primitive* RowDraw(const char* s, Primitive* t, Primitive** shp, s32 px, s32 y, s32 vy, u32 rgb, s32 mode) {
+    const u8* p;
     const u8* cell;
+    Primitive* sh = *shp;
+    Primitive* q;
     RECT rc;
     u32 tile[8]; // one glyph's 4 bit tile (32 B), uploaded with a DrawSync before the next
-    s32 r, w, x, y, rows, i, k, m, n, col, px, py;
-    u16 code;
+    s32 w, x, i, n, col;
 
-    row[0] = (const u8*)g_SubR0;
-    row[1] = (const u8*)g_SubR1;
-    rows = *row[1] ? 2 : 1;
-    e = &g_Entities[SUB_ENTITY];
-    px = e->posX.i.hi;
-    py = e->posY.i.hi + SUB_DY;
-    if (py > 232 - rows * 8) { // not under the bottom edge
-        py = 232 - rows * 8;
+    w = 0;
+    for (p = (const u8*)s; *p; p += SUB_STEP(p)) {
+        w += SubAdv(*p);
     }
-    if (py < 8) {
-        py = 8;
+    x = px - w / 2;
+    if (x > 248 - w) { // not past the edges
+        x = 248 - w;
     }
-    t = &g_PrimBuf[g_SubPrim];
-    for (m = 0; m < SUB_NK; m++) { // SUB_NK outline / shadow sets (each g_SubCount sprites), then the text set
-        sh[m] = t;
-        for (i = 0; i < g_SubCount; i++) {
-            t = t->next;
-        }
+    if (x < 8) {
+        x = 8;
     }
-    k = 0;
-    for (r = 0; r < rows; r++) {
-        w = 0;
-        for (p = row[r]; *p; p += ((*p & 0xFC) == 0xF0) ? 2 : 1) {
-            w += SubAdv(*p);
-        }
-        x = px - w / 2;
-        if (x > 256 - w) { // not past the right edge
-            x = 256 - w;
-        }
-        if (x < 0) {
-            x = 0;
-        }
-        y = py + r * 8;
-        col = 0;
-        for (p = row[r]; *p; p += ((*p & 0xFC) == 0xF0) ? 2 : 1) {
-            if (*p == 0x20) {
-                x += SubAdv(*p);
-                continue;
-            }
+    col = 0;
+    for (p = (const u8*)s; *p; p += SUB_STEP(p)) {
+        if (*p != 0x20) {
             if (mode == 0) {
-                code = ((*p & 0xFC) == 0xF0) ? (u16)((p[0] << 8) | p[1]) : *p;
-                cell = SubCell(code);
+                cell = SubCell(((*p & 0xFC) == 0xF0) ? (u16)((p[0] << 8) | p[1]) : *p);
                 if (cell != NULL) {
                     for (i = 0; i < 8; i++) { // 1bpp (MSB first) -> 4 bit, ink = 8, pixel 0 in the low nibble
                         tile[i] = 0;
@@ -159,617 +153,269 @@ static void SubLayout(s32 mode) {
                             }
                         }
                     }
-                    rc.x = 18 + col * 2;
-                    rc.y = 480 + r * 8;
+                    rc.x = SUB_VX + ((vy + col) & 15) * 2;
+                    rc.y = SUB_VY + ((vy + col) >> 4) * 8;
                     rc.w = 2;
                     rc.h = 8;
                     LoadImage(&rc, (u_long*)tile);
                     DrawSync(0); // the tile buffer is reused
                 }
-                t->u0 = 72 + col * 8;
-                t->v0 = 224 + r * 8;
-                t->u1 = 8;
-                t->v1 = 8;
-                t->tpage = 0x10;
-                t->clut = PAL_UNK_1A1; // the dialogue window's clut: ink = index 8 = white
-                t->r0 = SUB_FAM_R;
-                t->g0 = SUB_FAM_G;
-                t->b0 = SUB_FAM_B;
-                t->priority = SUB_PRIO_TEXT;
-                t->drawMode = cell != NULL ? (DRAW_ABSPOS | DRAW_COLORS) : DRAW_HIDE;
-                for (m = 0; m < SUB_NK; m++) {
-                    sh[m]->u0 = t->u0;
-                    sh[m]->v0 = t->v0;
-                    sh[m]->u1 = 8;
-                    sh[m]->v1 = 8;
-                    sh[m]->tpage = 0x10;
-                    sh[m]->clut = PAL_UNK_1A1;
-                    sh[m]->r0 = sh[m]->g0 = sh[m]->b0 = 0; // black: the colour is applied (DRAW_COLORS)
-                    sh[m]->priority = SUB_PRIO_SHADOW;
-                    sh[m]->drawMode = cell != NULL ? (DRAW_ABSPOS | DRAW_COLORS) : DRAW_HIDE;
+                for (q = t, i = SUB_PRIO_TEXT;; q = sh, i = SUB_PRIO_SHADOW) {
+                    q->u0 = (SUB_VX - 768) * 4 + ((vy + col) & 15) * 8;
+                    q->v0 = SUB_VY - 256 + ((vy + col) >> 4) * 8;
+                    q->u1 = q->v1 = 8;
+                    q->tpage = SUB_TPAGE;
+                    q->clut = PAL_UNK_1A1; // the dialogue window's clut: ink = index 8 = white
+                    n = i == SUB_PRIO_TEXT ? rgb : 0; // the shadow is black (DRAW_COLORS)
+                    q->r0 = n >> 16;
+                    q->g0 = n >> 8;
+                    q->b0 = n;
+                    q->priority = i;
+                    q->drawMode = cell != NULL ? (DRAW_ABSPOS | DRAW_COLORS) : DRAW_HIDE;
+                    if (q == sh) {
+                        break;
+                    }
                 }
             }
             t->x0 = x;
             t->y0 = y;
             t = t->next;
-            for (m = 0; m < SUB_NK; m++) {
-                sh[m]->x0 = x + g_OlOff[m][0];
-                sh[m]->y0 = y + g_OlOff[m][1];
-                sh[m] = sh[m]->next;
-            }
-            x += SubAdv(*p);
+            sh->x0 = x + 1; // the shadow: 1 px right and down (#3845)
+            sh->y0 = y + 1;
+            sh = sh->next;
             col++;
-            k++;
         }
+        x += SubAdv(*p);
     }
+    *shp = sh;
+    return t;
 }
 
-// shows two rows (r1 may be empty) under the familiar; frames > 0: for that long (a timed SPU shout), else until SubFree; tag = the line's number
-static void SubShowRows(const char* r0, const char* r1, s32 frames, s32 tag) {
-    const u8* p;
-    s32 r, n, cnt;
+// one or two rows (r1 may be empty) at px, py, kept on the screen; prim: the shadows' cnt sprites, then the text's
+static void RowsDraw(const char* r0, const char* r1, s32 prim, s32 cnt, s32 px, s32 py, s32 vy, u32 rgb, s32 mode) {
+    Primitive* sh = &g_PrimBuf[prim];
+    Primitive* t = sh;
+    s32 max = *r1 ? 210 : 218; // not under the bottom edge (rows 20..226 are on the screen)
 
-    SubFree(); // (the line on screen is replaced)
-    cnt = 0;
-    for (r = 0; r < 2; r++) {
-        n = 0;
-        for (p = (const u8*)(r ? r1 : r0); *p; p += ((*p & 0xFC) == 0xF0) ? 2 : 1) {
-            if (*p != 0x20) {
-                n++;
+    while (cnt-- > 0) {
+        t = t->next;
+    }
+    if (py > max) {
+        py = max;
+    }
+    if (py < 22) {
+        py = 22;
+    }
+    t = RowDraw(r0, t, &sh, px, py, vy, rgb, mode);
+    RowDraw(r1, t, &sh, px, py + 8, vy + SUB_COLMAX, rgb, mode);
+}
+static void LineFree(SubLine* l) {
+    s32 i = l->prim;
+
+    l->prim = -1;
+    RowPrimFree(i);
+}
+
+static void LineLayout(SubLine* l, s32 mode) {
+    Entity* e = &g_Entities[l->ent];
+    s32 y, d;
+
+    if (l->ent >= 0 && (l == LINE_FAM || e->entityId == l->id)) {
+        l->x = e->posX.i.hi;
+        l->y = e->posY.i.hi + l->dy;
+        if (l->y < 22) { // (as RowsDraw keeps it: the two are told apart below by where they really are)
+            l->y = 22;
+        }
+    }
+    y = l->y;
+    if (l == LINE_BOSS && g_Lines[1].prim >= 0) { // side by side with the player's: one over the other
+        d = l->x - g_Lines[1].x;
+        if (d > -80 && d < 80) {
+            d = y - g_Lines[1].y;
+            if (d > -9 && d < 9) {
+                y = g_Lines[1].y + (g_Lines[1].y < 31 ? 9 : -9);
             }
         }
-        if (n > SUB_COLMAX) {
-            return;
-        }
-        cnt += n;
     }
+    // (each kind its own cells of the band: the familiar's two rows, the player's, the boss's one)
+    RowsDraw(l->r0, l->r1, l->prim, l->cnt, l->x, y, l == LINE_FAM ? 0 : (1 + (l - g_Lines)) * SUB_COLMAX, l->rgb, mode);
+}
+
+// shows two rows (r1 may be empty) under entity ent; frames > 0: for that long, else until LineFree
+static void LineShow(SubLine* l, const char* r0, const char* r1, s32 frames, s32 ent, s32 dy, u32 rgb) {
+    s32 n, cnt;
+
+    LineFree(l); // (the line on screen is replaced)
+    cnt = RowCount(r0);
+    n = RowCount(r1);
+    if (cnt > SUB_COLMAX || n > SUB_COLMAX) {
+        return;
+    }
+    cnt += n;
     if (cnt == 0) {
         return;
     }
-    g_SubPrim = AllocPrimitives(PRIM_SPRT, cnt * (1 + SUB_NK));
-    if (g_SubPrim < 0) {
-        g_SubPrim = -1;
+    l->prim = AllocPrimitives(PRIM_SPRT, cnt * 2);
+    if (l->prim < 0) {
+        l->prim = -1;
         return;
     }
-    g_SubCount = cnt;
-    g_SubLine = tag;
-    g_SubR0 = r0;
-    g_SubR1 = r1;
-    g_SubTimer = frames > 0 ? frames : -1;
-    SubLayout(0);
+    l->cnt = cnt;
+    l->r0 = r0;
+    l->r1 = r1;
+    l->timer = frames > 0 ? frames : -1;
+    l->ent = ent;
+    l->id = g_Entities[ent].entityId;
+    l->dy = dy;
+    l->x = g_StageId == STAGE_LIB ? 88 : 128; // the fixed spot (left of the Librarian's menu)
+    l->y = l == LINE_BOSS ? 58 : 48;
+    l->rgb = rgb;
+    LineLayout(l, 0);
+}
+
+// every frame: count it down, follow whom it is under
+static void LineTick(SubLine* l) {
+    if (l->prim < 0) {
+        return;
+    }
+    if (l->timer > 0 && --l->timer == 0) {
+        LineFree(l);
+        return;
+    }
+    if (g_PrimBuf[l->prim].type != PRIM_SPRT || g_PrimBuf[l->prim].tpage != SUB_TPAGE) { // the buffer was rebuilt
+        l->prim = -1;
+        return;
+    }
+    LineLayout(l, 1);
+}
+
+#define SUB_FAM_RGB ((SUB_FAM_R << 16) | (SUB_FAM_G << 8) | SUB_FAM_B)
+// a line of g_KoSub8Lines or g_KoVoLines
+static void SubShowLine(const u8* p, s32 ent, s32 frames) {
+    const u8* r1 = p + 3;
+
+    while (*r1++) {
+    }
+    LineShow(LINE_FAM, p + 3, r1, frames, ent, SUB_DY, ent < 0 ? 0x808080 : SUB_FAM_RGB);
 }
 
 static void SubShow(s32 id) {
-    s32 i;
-
-    if (g_FldStamp == g_GameTimer) { // a player line of this tick wins (g_FldStamp: see the field voices)
-        return;
-    }
-
-    for (i = 0; i < (s32)(sizeof(g_KoSub8Lines) / sizeof(g_KoSub8Lines[0])); i++) {
-        if (g_KoSub8Lines[i].id == id) {
-            SubShowRows(g_KoSub8Lines[i].r0, g_KoSub8Lines[i].r1, g_KoSub8Lines[i].frames, i);
-            return;
-        }
-    }
-}
-
-
-// ---- the song subtitle, 12px (the resident KO glyph block via the game's func_80106A28), fixed bottom centre, petal-like effect.
-// One sprite set per line: SG_N shadows then SG_N texts (the same order as the 8px lines). VRAM tpage 0x10, bands y 480 (glyphs 0..14) / 496 (15..29), x half-words 18 + 3 * column
-// (the same free strip as the 8px version; the two never show together unless a familiar shouts during a song: that shout then overwrites the strip).
-// Effect (frames of play): in 30 = glyph by glyph from the left, each rises 3 px and sharpens (alpha); hold = a very slow 1 px sway per glyph; out 36 = glyph by glyph from
-// the left, each drifts up and to the right by a few px and fades. Alpha = additive (text) / subtractive (shadow) blend with the colour scaled; full alpha = opaque text + black shadow.
-#define SG_MAX 30
-#define SG_IN 30
-#define SG_OUT 36
-#ifndef SG_Y1
-#define SG_Y1 192 /* the lower (or the only) row's top; two rows are 16 px apart */
-#endif
-#ifndef SG_BLEND_ADD
-#define SG_BLEND_ADD 0x20
-#define SG_BLEND_SUB 0x40
-#endif
-static s32 g_SgPrim = -1;
-static s32 g_SgN = 1;
-static s32 g_SgPhase = 0; // 0 none, 1 in, 2 hold, 3 out
-static s32 g_SgT = 1;
-static s16 g_SgX[SG_MAX] = {1};
-static s16 g_SgY[SG_MAX] = {1};
-static const s8 g_SgSway[16] = {0, 0, 1, 1, 1, 1, 0, 0, 0, 0, -1, -1, -1, -1, 0, 0};
-#define SG_GLYPH_FN (*(u16* (**)(u32, u16))0x8003C800) /* g_api.func_80106A28 */
-
-static s32 SgAdv(u8 c) {
-    return (c & 0xFC) == 0xF0 ? 12 : 6;
-}
-
-static void SgFree(void) {
-    s32 i = g_SgPrim;
-
-    g_SgPrim = -1;
-    g_SgPhase = 0;
-    if (i < 0 || i >= MAX_PRIM_COUNT) {
-        return;
-    }
-    if (g_PrimBuf[i].type != PRIM_SPRT || g_PrimBuf[i].tpage != 0x10 ||
-        (g_PrimBuf[i].priority != SUB_PRIO_TEXT && g_PrimBuf[i].priority != SUB_PRIO_SHADOW)) {
-        return;
-    }
-    FreePrimitives(i);
-}
-
-static void SgShow(const char* r0, const char* r1) {
-    const u8* row[2];
     const u8* p;
-    Primitive* sh;
-    Primitive* t;
-    u32 buf[24];
-    u16* glyph;
-    RECT rc;
-    s32 r, cnt, w, x, y, k, i, rows, col, band;
-    u16 code;
 
-    SgFree();
-    row[0] = (const u8*)r0;
-    row[1] = (const u8*)r1;
-    rows = *row[1] ? 2 : 1;
-    cnt = 0;
-    for (r = 0; r < rows; r++) {
-        for (p = row[r]; *p; p += ((*p & 0xFC) == 0xF0) ? 2 : 1) {
-            if (*p != 0x20) {
-                cnt++;
-            }
-        }
-    }
-    if (cnt == 0 || cnt > SG_MAX) {
-        return;
-    }
-    g_SgPrim = AllocPrimitives(PRIM_SPRT, cnt * 2);
-    if (g_SgPrim < 0) {
-        g_SgPrim = -1;
-        return;
-    }
-    g_SgN = cnt;
-    sh = &g_PrimBuf[g_SgPrim];
-    t = sh;
-    for (i = 0; i < cnt; i++) {
-        t = t->next;
-    }
-    k = 0;
-    for (r = 0; r < rows; r++) {
-        w = 0;
-        for (p = row[r]; *p; p += ((*p & 0xFC) == 0xF0) ? 2 : 1) {
-            w += SgAdv(*p);
-        }
-        x = (256 - w) / 2;
-        if (x > 248 - w) {
-            x = 248 - w;
-        }
-        if (x < 8) {
-            x = 8;
-        }
-        y = SG_Y1 - (rows - 1 - r) * 16;
-        for (p = row[r]; *p; p += ((*p & 0xFC) == 0xF0) ? 2 : 1) {
-            if (*p == 0x20) {
-                x += 6;
-                continue;
-            }
-            code = ((*p & 0xFC) == 0xF0) ? (u16)((p[0] << 8) | p[1]) : ((const u16*)0x8009EF00)[*p - 0x21]; // ASCII: the KO engtab cell
-            glyph = code ? SG_GLYPH_FN(code, 1) : NULL;
-            if (glyph != NULL) {
-                for (i = 0; i < 24; i++) {
-                    buf[i] = ((u32*)glyph)[i];
-                }
-                col = k % 15;
-                band = k / 15;
-                rc.x = 18 + col * 3;
-                rc.y = 480 + band * 16;
-                rc.w = 3;
-                rc.h = 16;
-                LoadImage(&rc, (u_long*)buf);
-                DrawSync(0); // the glyph buffer is the game's single shared one
-            }
-            t->tpage = 0x10;
-            t->clut = PAL_UNK_1A1; // ink = index 8 = white
-            t->u0 = 72 + (k % 15) * 12;
-            t->v0 = 224 + (k / 15) * 16;
-            t->u1 = 12;
-            t->v1 = 16;
-            t->priority = SUB_PRIO_TEXT;
-            t->drawMode = DRAW_HIDE;
-            sh->tpage = 0x10;
-            sh->clut = PAL_UNK_1A1;
-            sh->u0 = t->u0;
-            sh->v0 = t->v0;
-            sh->u1 = 12;
-            sh->v1 = 16;
-            sh->priority = SUB_PRIO_SHADOW;
-            sh->drawMode = DRAW_HIDE;
-            g_SgX[k] = x;
-            g_SgY[k] = y;
-            t = t->next;
-            sh = sh->next;
-            x += SgAdv(*p);
-            k++;
-        }
-    }
-    g_SgPhase = 1;
-    g_SgT = 0;
-}
-
-// every frame of play: alpha / offsets of every glyph by the phase
-static void SgTick(void) {
-    Primitive* sh;
-    Primitive* t;
-    s32 i, a, dx, dy, n, lt, st, v;
-
-    if (g_SgPrim < 0 || g_SgPhase == 0) {
-        return;
-    }
-    if (g_PrimBuf[g_SgPrim].type != PRIM_SPRT || g_PrimBuf[g_SgPrim].tpage != 0x10) { // the buffer was rebuilt
-        g_SgPrim = -1;
-        g_SgPhase = 0;
-        return;
-    }
-    n = g_SgN;
-    sh = &g_PrimBuf[g_SgPrim];
-    t = sh;
-    for (i = 0; i < n; i++) {
-        t = t->next;
-    }
-    g_SgT++;
-    if (g_SgPhase == 1 && g_SgT >= SG_IN + 12) {
-        g_SgPhase = 2;
-        g_SgT = 0;
-    } else if (g_SgPhase == 3 && g_SgT >= SG_OUT + 12) {
-        SgFree();
-        return;
-    }
-    for (i = 0; i < n; i++) {
-        a = 16;
-        dx = 0;
-        dy = 0;
-        if (g_SgPhase == 1) {
-            st = i * SG_IN / n;
-            lt = g_SgT - st;
-            a = lt <= 0 ? 0 : (lt >= 12 ? 16 : lt * 16 / 12);
-            dy = (16 - a) * 3 / 16;
-        } else if (g_SgPhase == 2) {
-            dy = g_SgSway[(g_SgT / 4 + i * 3) & 15];
-        } else {
-            st = i * SG_OUT / n;
-            lt = g_SgT - st;
-            if (lt < 0) {
-                lt = 0;
-            }
-            a = lt >= 12 ? 0 : 16 - lt * 16 / 12;
-            dx = lt / 3;
-            dy = -(lt / 3);
-            if (dx > 5) {
-                dx = 5;
-            }
-            if (dy < -5) {
-                dy = -5;
-            }
-        }
-        if (a <= 0) {
-            t->drawMode = DRAW_HIDE;
-            sh->drawMode = DRAW_HIDE;
-        } else if (a >= 16) {
-            t->r0 = t->g0 = t->b0 = 0x80;
-            t->drawMode = DRAW_ABSPOS;
-            sh->r0 = sh->g0 = sh->b0 = 0;
-            sh->drawMode = DRAW_ABSPOS | DRAW_COLORS;
-        } else {
-            v = a * 8; // 0..127: the colour scale
-            t->r0 = t->g0 = t->b0 = v;
-            t->drawMode = DRAW_ABSPOS | DRAW_COLORS | DRAW_TRANSP | SG_BLEND_ADD;
-            sh->r0 = sh->g0 = sh->b0 = v / 2;
-            sh->drawMode = DRAW_ABSPOS | DRAW_COLORS | DRAW_TRANSP | SG_BLEND_SUB;
-        }
-        t->x0 = g_SgX[i] + dx;
-        t->y0 = g_SgY[i] + dy;
-        sh->x0 = g_SgX[i] + dx + 1;
-        sh->y0 = g_SgY[i] + dy + 1;
-        t = t->next;
-        sh = sh->next;
+    p = KO_VOICE->find(g_KoSub8Lines, g_KoSub8Lines + sizeof(g_KoSub8Lines), id);
+    if (p) {
+        SubShowLine(p, SUB_ENTITY, p[2] * 4);
     }
 }
 
-static void SgHide(void) { // a line ends: the glyphs drift away
-    if (g_SgPrim >= 0 && g_SgPhase != 3) {
-        g_SgPhase = 3;
-        g_SgT = 0;
+
+// ---- the song subtitle (newarea_song.c) is not here: it comes with the stages where a song can play, after their glyph bank
+static s32 g_SgPhase = 0; // a song line is up (it owns the strip)
+static void SongRun(void) {
+    u32 a = g_StageId < 0x4B ? ((u16*)KO_AREA_BANKTBL)[g_StageId] : 0;
+    u16* b = (u16*)(0x80180000 + a * 8);
+    u32* p;
+
+    g_SgPhase = 0;
+    // (walking into a stage reads its file while this runs: its head is there before its code. Only once play goes on)
+    if (!a || g_GameStep != Play_Default || b[0] != 0x474B) { // (KO_BANK_MAGIC)
+        return;
+    }
+    p = (u32*)((u8*)b + ((4 + b[1] * 18 + 3) & ~3));
+    if (p[0] == KO_SONG_MAGIC) {
+        g_SgPhase = ((s32 (*)(void))p[1])();
     }
 }
 
-// ---- the songs (Nocturne, I Am the Wind): the vocal phrases' frames (gen_ko_sub8.py) against the real-time clock; a phrase without a text shows nothing.
-// g_PlayingXaBgmId (0x8013901C) = the XA music's id - 0x300: 0x3F = Nocturne (the PSP dub = both dub bits clear sings the English recording: its own table),
-// 0x3C = I Am the Wind. The clock is VSync(-1) (vblanks, real time: unaffected by pauses and by the ring's slow motion).
-#define SONG_XA_ID (*(volatile s32*)0x8013901C)
-static s32 g_SongXa = -1;
-static s32 g_SongTrk = -1;
-static s32 g_SongV0 = 1;
-static s32 g_SongCur = -1;
-static s32 g_SongShown = -1; // -1: the line on screen is not a song's
-
-static void SongTick(void) {
-    s32 id, t, i, n;
-    const KoSongLine* tb;
-
-    id = SONG_XA_ID;
-    if (id != g_SongXa) {
-        g_SongXa = id;
-        g_SongCur = -1;
-        g_SongTrk = id == 0x3F ? (((MOD_STATUS_FLAGS & (MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB)) || MOD_JP_DUB_ON()) ? 0 : 1) : (id == 0x3C ? 2 : -1);
-        g_SongV0 = VSync(-1);
-        if (g_SongShown >= 0) {
-            g_SongShown = -1;
-            SgFree();
-        }
-    }
-    if (g_SongTrk < 0) {
-        return;
-    }
-    t = VSync(-1) - g_SongV0;
-    if (g_SongTrk == 0) {
-        tb = g_KoSong0;
-        n = KO_SONG_N0;
-    } else if (g_SongTrk == 1) {
-        tb = g_KoSong1;
-        n = KO_SONG_N1;
-    } else {
-        tb = g_KoSong2;
-        n = KO_SONG_N2;
-    }
-    for (i = 0; i < n; i++) {
-        if (t >= tb[i].a && t < tb[i].b) {
-            break;
-        }
-    }
-    if (i == g_SongCur) {
-        return;
-    }
-    g_SongCur = i;
-    if (i < n && (*tb[i].r0 || *tb[i].r1)) {
-        SgShow(tb[i].r0, tb[i].r1);
-        g_SongShown = 0;
-    } else if (g_SongShown >= 0) {
-        g_SongShown = -1;
-        SgHide();
-    }
-}
-
-// ---- field voices (player / boss): one row, one sprite set (shadow first, then text) per channel, VRAM tpage 0x10 rows y 496 (ch 0, player) / 504 (ch 1, enemy) in the
-// same free strip as the 12px song band (not used while a song line is up). Seen through the DRA SFX ring buffer (g_SfxRingBuffer, 6 B items, write pos g_sfxRingBufferWritePos):
-// no hook in DRA; every PlaySfx / PlaySfxVolPan that stores an id is seen. Colour = the sprite colour multiply (DRAW_COLORS) on the white ink: no extra palette / VRAM.
-#define FLD_RING ((volatile u8*)0x801390DC)
-#define FLD_WPOS ((volatile s16*)0x80139000)
-#define FLD_N 2
+// ---- field voices (player / boss): one row, one sprite set (shadow first, then text) per channel, VRAM cells 46.. (ch 0, player) / 69.. (ch 1, enemy) of the band, in the
+// same free strip as the 12px song band (not used while a song line is up). The ids come from the DRA SFX ring buffer: the sound driver
+// clears each entry it plays at the end of the frame, so ko_voice.c ModSubScan notes them right before it and FldTick shows them on the next frame. Colour = the sprite colour multiply (DRAW_COLORS) on the white ink: no extra palette / VRAM.
 // speaker colours (#3842), index = the table's colour column: sprite colour multiply r,g,b (0x80 = 1.0) on the white ink = value * 128 / 255
 //  0 player (255,255,255)  1 familiar (240,200,90; used by SUB_FAM_*, not by this table)  2 Maria / NPC (150,210,255)
 //  3 normal mob (180,180,180)  4 boss (255,150,150)  5 Dracula / Shaft (210,160,255)
 // colours 0, 2 use channel 0 (the player's side), 3, 4, 5 channel 1 (the enemy's side)
 static const u32 g_FldRgb[6] = {0x808080, 0x78642D, 0x4B6980, 0x5A5A5A, 0x804B4B, 0x695080};
-static s32 g_FldCol[2] = {0, 4};                   // colour index of the line each channel shows
-static s32 g_FldRead = -1;                         // our read position in the ring (-1: not synced yet)
-static s32 g_FldPrim[FLD_N] = {-1, -1};            // first sprite of the channel (shadows then texts)
-static s32 g_FldCnt[FLD_N] = {1, 1};
-static s32 g_FldTimer[FLD_N] = {-1, -1};
-static s32 g_FldEnt[FLD_N] = {-1, -1};             // entity index followed (-1: fixed screen spot)
-static const char* g_FldRow[FLD_N] = {ko_song_empty, ko_song_empty};
+// who shouts: the player, or the boss of the stage (his entity id, 0: always the first of the stage's; from his position up to over his head)
+static const u8 g_FldBoss[6][3] = {
+    {STAGE_ST0, 0x1A, 20}, // the Prologue's Dracula
+    {STAGE_BO6, 0, 36},     // Richter
+    {STAGE_DRE, 0x19, 42},  // the Succubus
+    {STAGE_RBO3, 0x17, 52}, // Medusa
+    {STAGE_RBO6, 0x17, 72}, // Dracula
+    {STAGE_RBO2, 0x16, 60}, // Death
+};
+static void FldShow(const u8* l, const char* r0) { // (l: g_KoFldPack's line, r0: its text)
+    s32 col = l[1] >> 4;
+    s32 ch = col == 0 || col == 2 ? 1 : 2; // the player's side / the enemy's side
+    s32 who = 0;                           // the player: g_Entities[0]
+    s32 dy = 36;
+    const u8* b;
 
-static void FldFree(s32 ch) {
-    s32 i = g_FldPrim[ch];
-
-    g_FldPrim[ch] = -1;
-    g_FldTimer[ch] = -1;
-    if (i < 0 || i >= MAX_PRIM_COUNT) {
+    if (g_SgPhase != 0) { // a song line owns the strip
+        LineFree(&g_Lines[ch]);
         return;
     }
-    if (g_PrimBuf[i].type != PRIM_SPRT || g_PrimBuf[i].tpage != 0x10 ||
-        (g_PrimBuf[i].priority != SUB_PRIO_TEXT && g_PrimBuf[i].priority != SUB_PRIO_SHADOW)) {
-        return;
-    }
-    FreePrimitives(i);
-}
-
-// mode 0: count + upload + style, mode 1: place only
-static void FldLayout(s32 ch, s32 mode) {
-    const u8* p;
-    const u8* cell;
-    Primitive* t;
-    Primitive* sh[FLD_OLMAX];
-    Entity* e;
-    RECT rc;
-    u32 tile[8];
-    u32 rgb;
-    s32 w, x, y, px, py, i, n, col, k, nk;
-    u16 code;
-
-    rgb = g_FldRgb[g_FldCol[ch]];
-    nk = FLD_NK(g_FldCol[ch]);
-    if (g_FldEnt[ch] >= 0) {
-        e = &g_Entities[g_FldEnt[ch]];
-        px = e->posX.i.hi;
-        py = e->posY.i.hi + SUB_DY;
-    } else {
-        px = 128;
-        py = 48;
-    }
-    if (py > 224) {
-        py = 224;
-    }
-    if (py < 8) {
-        py = 8;
-    }
-    w = 0;
-    for (p = (const u8*)g_FldRow[ch]; *p; p += ((*p & 0xFC) == 0xF0) ? 2 : 1) {
-        w += SubAdv(*p);
-    }
-    x = px - w / 2;
-    if (x > 256 - w) {
-        x = 256 - w;
-    }
-    if (x < 0) {
-        x = 0;
-    }
-    y = py;
-    t = &g_PrimBuf[g_FldPrim[ch]];
-    for (k = 0; k < nk; k++) { // nk shadow / outline sets (each g_FldCnt sprites), then the text set
-        sh[k] = t;
-        for (i = 0; i < g_FldCnt[ch]; i++) {
-            t = t->next;
-        }
-    }
-    col = 0;
-    for (p = (const u8*)g_FldRow[ch]; *p; p += ((*p & 0xFC) == 0xF0) ? 2 : 1) {
-        if (*p == 0x20) {
-            x += SubAdv(*p);
-            continue;
-        }
-        if (mode == 0) {
-            code = ((*p & 0xFC) == 0xF0) ? (u16)((p[0] << 8) | p[1]) : *p;
-            cell = SubCell(code);
-            if (cell != NULL) {
-                for (i = 0; i < 8; i++) {
-                    tile[i] = 0;
-                    for (n = 0; n < 8; n++) {
-                        if (cell[i] & (0x80 >> n)) {
-                            tile[i] |= 8 << (n * 4);
-                        }
+    if (ch == 2) {
+        who = -1;
+        for (b = g_FldBoss[0]; b < g_FldBoss[0] + sizeof(g_FldBoss); b += 3) {
+            if (b[0] == g_StageId) {
+                dy = b[2];
+                for (who = STAGE_ENTITY_START; b[1] && g_Entities[who].entityId != b[1];) {
+                    if (++who == TOTAL_ENTITY_COUNT) {
+                        who = -1;
+                        break;
                     }
                 }
-                rc.x = 18 + col * 2;
-                rc.y = 496 + ch * 8;
-                rc.w = 2;
-                rc.h = 8;
-                LoadImage(&rc, (u_long*)tile);
-                DrawSync(0);
-            }
-            t->u0 = 72 + col * 8;
-            t->v0 = 240 + ch * 8;
-            t->u1 = 8;
-            t->v1 = 8;
-            t->tpage = 0x10;
-            t->clut = PAL_UNK_1A1;
-            t->r0 = rgb >> 16;
-            t->g0 = rgb >> 8;
-            t->b0 = rgb;
-            t->priority = SUB_PRIO_TEXT;
-            t->drawMode = cell != NULL ? (DRAW_ABSPOS | DRAW_COLORS) : DRAW_HIDE;
-            for (k = 0; k < nk; k++) {
-                sh[k]->u0 = t->u0;
-                sh[k]->v0 = t->v0;
-                sh[k]->u1 = 8;
-                sh[k]->v1 = 8;
-                sh[k]->tpage = 0x10;
-                sh[k]->clut = PAL_UNK_1A1;
-                sh[k]->r0 = sh[k]->g0 = sh[k]->b0 = 0;
-                sh[k]->priority = SUB_PRIO_SHADOW;
-                sh[k]->drawMode = cell != NULL ? (DRAW_ABSPOS | DRAW_COLORS) : DRAW_HIDE;
             }
         }
-        t->x0 = x;
-        t->y0 = y;
-        t = t->next;
-        for (k = 0; k < nk; k++) {
-            sh[k]->x0 = x + g_OlOff[k][0];
-            sh[k]->y0 = y + g_OlOff[k][1];
-            sh[k] = sh[k]->next;
-        }
-        x += SubAdv(*p);
-        col++;
     }
-}
-
-static void FldShow(s32 ch, const KoFieldLine* l) {
-    const u8* p;
-    s32 n = 0;
-
-    FldFree(ch);
-    if (g_SgPhase != 0) { // a song line owns the strip
-        return;
-    }
-    for (p = (const u8*)l->r0; *p; p += ((*p & 0xFC) == 0xF0) ? 2 : 1) {
-        if (*p != 0x20) {
-            n++;
-        }
-    }
-    if (n == 0 || n > SUB_COLMAX) {
-        return;
-    }
-    g_FldPrim[ch] = AllocPrimitives(PRIM_SPRT, n * (1 + FLD_NK(l->col)));
-    if (g_FldPrim[ch] < 0) {
-        g_FldPrim[ch] = -1;
-        return;
-    }
-    g_FldCnt[ch] = n;
-    g_FldRow[ch] = l->r0;
-    g_FldEnt[ch] = l->slot == 0xFF ? -1 : (s32)l->slot;
-    g_FldTimer[ch] = l->frames;
-    g_FldCol[ch] = l->col;
-    FldLayout(ch, 0);
-    if (ch == 0) { // the player wins over a familiar line of the same tick
-        g_FldStamp = g_GameTimer;
-        SubFree();
-    }
+    LineShow(&g_Lines[ch], r0, ko_song_empty, l[2], who, -dy, g_FldRgb[col]);
 }
 
 // find the line of this sound id (stage 0xFF lines: any stage) and show it
 static void FldSound(s32 id) {
-    const KoFieldLine* l;
-    s32 i, k;
+    const u8* l = g_KoFldPack;
+    const u8* p;
+    s32 n, v, hit;
 
-    for (i = 0; i < (s32)(sizeof(g_KoFieldLines) / sizeof(g_KoFieldLines[0])); i++) {
-        l = &g_KoFieldLines[i];
-        if (l->stage != 0xFF && l->stage != (u8)g_StageId) {
-            continue;
-        }
-        for (k = 0; k < l->n; k++) {
-            if (l->ids[k] == id) {
-                FldShow((l->col == 0 || l->col == 2) ? 0 : 1, l); // the player's side / the enemy's side channel
-                return;
+    while (l < g_KoFldPack + sizeof(g_KoFldPack)) {
+        v = l[4] | (l[5] << 8);
+        p = l + 6;
+        hit = v == id;
+        for (n = l[1] & 15; n > 1; n--) {
+            v += *p++;
+            if (v == id) {
+                hit = 1;
             }
         }
+        if (hit && (l[0] == 0xFF || l[0] == (u8)g_StageId)) {
+            FldShow(l, (const char*)p);
+            return;
+        }
+        while (*p++) {
+        }
+        l = p;
     }
 }
 
 static void FldTick(void) {
-    s32 w, ch, id;
+    KoFldQ* q = KO_VOICE->fld;
+    s32 i;
 
-    w = *FLD_WPOS & 0xFF;
-    if (g_FldRead < 0 || g_FldRead > 0xFF) {
-        g_FldRead = w;
-    }
-    while (g_FldRead != w) {
-        id = *(volatile s16*)(FLD_RING + g_FldRead * 6) + 0x600;
-        g_FldRead = (g_FldRead + 1) & 0xFF;
-        FldSound(id);
-    }
-    for (ch = 0; ch < FLD_N; ch++) {
-        if (g_FldPrim[ch] < 0) {
-            continue;
+    if (g_Timer - q->time <= 1) { // (the last frame's: none from before a load or another game)
+        for (i = 0; i < q->n; i++) {
+            FldSound(q->id[i] + 0x600);
         }
-        if (g_FldTimer[ch] > 0 && --g_FldTimer[ch] == 0) {
-            FldFree(ch);
-            continue;
-        }
-        if (g_PrimBuf[g_FldPrim[ch]].type != PRIM_SPRT || g_PrimBuf[g_FldPrim[ch]].tpage != 0x10) {
-            g_FldPrim[ch] = -1; // the buffer was rebuilt
-            continue;
-        }
-        FldLayout(ch, 1);
     }
+    q->n = 0;
 }
-
 
 // header entry +20: cmd 1 = show the voice id, 2 = hide
 void SubCmd(s32 cmd, s32 id) {
     if (cmd == 1) {
         SubShow(id);
     } else {
-        SubFree();
+        LineFree(LINE_FAM);
     }
 }
 
@@ -788,10 +434,17 @@ s32 SpuSfxHook(s32 id) {
 
 // every frame of play (R1Tick): keep the PlaySfx slot on our hook, count a timed line down, follow the familiar
 void SubFollow(void) {
-    SongTick();
-    SgTick();
+    const u8* v;
+    SongRun();
     FldTick();
-    if (*SPU_SLOT != (u32)SpuSfxHook) { // (the table is rebuilt at stage loads)
+    v = KO_VOICE->tick();
+    if (v == KO_VO_STOP) {
+        LineFree(LINE_FAM);
+    } else if (v) {
+        SubShowLine(v, v[1] & 0x40 && g_Entities[SUB_ENTITY].pfnUpdate ? SUB_ENTITY : -1, 0);
+    }
+    // (the table is rebuilt at stage loads; v1.6: its own hook, inv_music.c ModPlaySfx, first, the same frame, then this one over it)
+    if (*SPU_SLOT != (u32)SpuSfxHook && *SPU_SLOT != (u32)PlaySfx) {
         g_SpuOrig = *SPU_SLOT;
         *SPU_SLOT = (u32)SpuSfxHook;
     } else if (g_SpuOrig < 0x80000000) {
@@ -811,17 +464,7 @@ void SubFollow(void) {
         ((s32(*)(s32))*SPU_SLOT)(id);
     }
 #endif
-    if (g_SubPrim < 0) {
-        return;
-    }
-    if (g_SubTimer > 0 && --g_SubTimer == 0) {
-        SubFree();
-        return;
-    }
-    if (g_PrimBuf[g_SubPrim].type != PRIM_SPRT || g_PrimBuf[g_SubPrim].tpage != 0x10) { // the buffer was rebuilt
-        g_SubPrim = -1;
-        g_SubLine = -1;
-        return;
-    }
-    SubLayout(1);
+    LineTick(LINE_FAM);
+    LineTick(&g_Lines[1]);
+    LineTick(LINE_BOSS);
 }

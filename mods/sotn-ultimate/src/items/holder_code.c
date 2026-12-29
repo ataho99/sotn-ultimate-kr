@@ -2,7 +2,7 @@
 // Saturn port mod: the third hand's use and its food entity (see
 // mod_holder.h, which keeps the filter and DRA's two stubs). DRA has no
 // room for this: it is built into the Alucard-only code after his sprites
-// (ARC_F2.BIN, with src/menu/sysopt.c) by tools/build_sysopt.sh, which
+// (ARC_F2.BIN, with src/pause_menu/sysopt.c) by tools/build_sysopt.sh, which
 // writes their addresses into the table at MOD_HOLDER_TBL. The third hand is
 // Alucard's only, and that code is loaded in Alucard games.
 #include "dra.h"
@@ -135,7 +135,7 @@ s32 ModHolderUse(void) {
 // F0xx..F3xx Hangul pairs as 8px glyph indexes (garbled), and read a pair whose low byte is 0xFF (e.g. 사과 = F0AB F0FF) as
 // the FF escape: it ran past the name's FF 00 and overran toPrint[64] (stack smash, a crash a few tickets in).
 static void ModBottomCornerText(const u8* str) {
-    ((void (*)(u8*, u8))0x8009E640)((u8*)str, 1); /* = KO_POP_TEXT (dra.h; not defined in this unit: no MOD_KO) */
+    ((void (*)(u8*, u8))0x801F0468)((u8*)str, 1); /* = KO_POP_TEXT (dra.h; not defined in this unit: no MOD_KO) */
 }
 
 // w_021 func_97000_8017AF2C: caught (eaten / picked up)?

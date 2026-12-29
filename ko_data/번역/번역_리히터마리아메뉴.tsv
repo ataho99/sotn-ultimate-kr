@@ -45,6 +45,17 @@ cm:d_slide	설명줄(12px)	Slide along the ground	－	지면을 미끄러지며 
 cm:d_icrash	설명줄(12px)	Item crash with its subweapon	－	서브웨폰으로 크래시를 발동한다	크래시 설명
 cm:d_blade	설명줄(12px)	Dash forward with the whip	－	채찍을 휘두르며 돌진한다	리히터 기본기
 cm:d_skick	설명줄(12px)	Jump early in a slide to kick	－	슬라이드 중 일찍 점프해 발차기한다	Slide kick 설명
+cm:n_spin	설명줄(12px)	Spin kick	－	돌려차기	리히터 얼티밋 기술
+cm:d_spin	설명줄(12px)	Spinning kick (ground or air)	－	땅에서도 공중에서도 돌려 찬다	리히터 얼티밋 기술 설명
+cm:n_djump	설명줄(12px)	Double jump	－	이단 점프	리히터 얼티밋 기술
+cm:d_djump	설명줄(12px)	Jump again in the air	－	공중에서 한 번 더 점프한다	리히터 얼티밋 기술 설명
+cm:n_bflip	설명줄(12px)	Backflip	－	백플립	리히터 얼티밋 기술
+cm:d_bflip	설명줄(12px)	Flip backward in the air	－	공중에서 뒤로 넘는다	리히터 얼티밋 기술 설명
+cm:n_sfly	설명줄(12px)	Soul fly	－	소울 플라이	리히터 얼티밋 기술
+cm:d_sfly	설명줄(12px)	Fly forward in the air	－	공중에서 앞으로 날아간다	리히터 얼티밋 기술 설명
+cm:n_roll	설명줄(12px)	Rolling attack	－	구르기 공격	PSP마리아 기본기
+cm:d_roll	설명줄(12px)	Roll forward attacking	－	앞으로 구르며 공격한다	PSP마리아 기본기 설명
+cm:d_divep	설명줄(12px)	Down and Jump after a jump	－	점프한 뒤 아래와 점프를 누른다	PSP마리아 다이브 발차기 설명
 cm:n_dagger	설명줄(12px)	Dagger crash	－	단검 크래시	리히터 크래시
 cm:n_axe	설명줄(12px)	Axe crash	－	액스 크래시	리히터 크래시
 cm:n_hydro	설명줄(12px)	Hydro storm	－	하이드로 스톰	리히터 크래시
@@ -85,4 +96,5 @@ cm:d_backdash	설명줄(12px)	Leap backward	－	뒤로 뛰어 물러난다	새�
 cm:s_guardian	메뉴(8px)	Guardian	－	가디언	사운드 모드 곡명 SD23(개명)
 cm:t_hold	메뉴(8px)	(hold)	－	(홀드)	커맨드 표기 열(차지 발사). #3598
 cm:t_slide	메뉴(8px)	(slide)	－	(슬라이드)	커맨드 표기 열(슬라이드 발차기). #3598
+cm:t_air	메뉴(8px)	(air)	－	(공중)	커맨드 표기 열(공중 기술)
 cm:t_run	메뉴(8px)	(run)	－	(달리기)	커맨드 표기 열(달리며 발차기). #3598

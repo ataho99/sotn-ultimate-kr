@@ -62,7 +62,7 @@ STAGES = [
     ("st/cen/cutscene_data.yaml", "stcen", "cutscene_data", ["cen_maria"]),
     ("st/lib/cutscene_data.yaml", "stlib", "cutscene_data", ["lib_librarian"]),
     ("st/nz0/cutscene_data.yaml", "stnz0", "cutscene_data", ["nz0_slogra_gaibon"]),
-    ("st/sel/cutscene_endings.yaml", "stsel", "cutscene_endings", ["sel_ending"]),
+    ("st/sel/us/cutscene_endings.yaml", "stsel", "cutscene_endings", ["sel_ending"]),
     ("st/top/cutscene_data.yaml", "sttop", "cutscene_data", ["top_maria_richter"]),
     ("st/st0/cutscene_script_psx.yaml", "stst0", "cutscene_script",
      ["st0_richter_dracula"]),
@@ -199,7 +199,7 @@ def config_sizes():
             cur = m.group(1)
             pending = {"path": cur, "tgt": tgt, "items": []}
             continue
-        m = re.match(r"\s*- \[(0x[0-9A-Fa-f]+),\s*([A-Za-z0-9_]+)(,\s*([A-Za-z0-9_]+))?", line)
+        m = re.match(r"\s*- \[(0x[0-9A-Fa-f]+),\s*([A-Za-z0-9_]+)(,\s*([A-Za-z0-9_/]+))?", line)
         if m and pending is not None:
             pending["items"].append(
                 (int(m.group(1), 16), m.group(2), m.group(4)))
@@ -209,6 +209,11 @@ def config_sizes():
             if typ == "cutscene" and i + 1 < len(items):
                 sizes[(pending["path"], name)] = (off, items[i + 1][0] - off)
                 bins[(pending["path"], name)] = pending["tgt"]
+    # v1.6: a name with its version's folder ("us/cutscene_endings") -> that folder's path, plain name
+    for d in (sizes, bins):
+        for (path, name) in [k for k in d if k[1] and "/" in k[1]]:
+            sub, base = name.rsplit("/", 1)
+            d[(path + "/" + sub, base)] = d.pop((path, name))
     return sizes, bins
 
 

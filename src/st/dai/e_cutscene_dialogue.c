@@ -30,7 +30,7 @@ enum DialogueSubsteps {
 #define CUTSCENE_UNK4_TPAGE 16
 
 // e_cutscene/cutscene_script_text
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #define CUTSCENE_UNK1_NEXT_X 0
 #define CUTSCENE_UNK1_UNK17 2
 #else
@@ -39,7 +39,7 @@ enum DialogueSubsteps {
 #endif
 
 // e_cutscene/set_cutscene_script
-#ifdef VERSION_PC
+#ifdef PLATFORM_PSYZ
 #define NUM_CUTSCENE_PRIM 8
 #else
 #define NUM_CUTSCENE_PRIM 7
@@ -47,7 +47,7 @@ enum DialogueSubsteps {
 
 #define CUTSCENE_TILEMAP_SCROLL
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern u8* cutscene_script; // Defined by st_init
 #else
 extern u8 cutscene_script[];
@@ -55,7 +55,7 @@ extern u8 cutscene_script[];
 
 extern PfnEntityUpdate EntityUpdates[]; // Defined by e_init
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern u_long cutscene_script_ptr; // Defined by st_init
 extern u_long gfx_portrait_alucard;
 extern u_long gfx_portrait_maria;
@@ -138,7 +138,7 @@ static u8 actor_name_len_ge[] = {7, 7, 5, 7, 5, 12, 4, 8, 8, 5};
 #endif
 // data
 static u8 u_coords[] = {0, 64, 0, 0};
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
 static u8 v_coords[] = {0, 0, 0, 0};
 #endif
 
@@ -156,7 +156,7 @@ static s16 red_line_increment[] = {
     7,  72, 47, 27, 54, 34, 57, 20, 57, 29, 10, 53, 16, 27, 61, 23, 46, 11,
     73, 66, 61, 42, 1,  12, 27, 52, 65, 53, 8,  14, 77, 17, 52, 65, 41, 72};
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 static u8 actor_name_len_index[] = {
     NAME_IDX_ALUCARD, NAME_IDX_MARIA, NAME_IDX_SHAFT, NAME_IDX_SUCCUBUS,
     NAME_IDX_PAD,     NAME_IDX_PAD,   NAME_IDX_PAD,   NAME_IDX_PAD};
@@ -183,6 +183,10 @@ static bool dialogue_started;
 #include "../cutscene_actor_name.h"
 #include "../cutscene_script_box.h"
 #include "../cutscene_script_text.h"
+
+// pspeu needs this to not be static
+void SetCutsceneEvents(u8* ptr) {
+    g_Dialogue.eventCur = ptr;
 #else
 static const char* actor_names[] = {_S("ALUCARD"), _S("MARIA")};
 #ifdef MOD_KO
@@ -203,13 +207,6 @@ static bool dialogue_started;
 #include "../cutscene_script_text.h"
 #include "../cutscene_script_box.h"
 #include "../cutscene_actor_name.h"
-#endif
-
-#ifdef VERSION_PSP
-// pspeu needs this to not be static
-void SetCutsceneEvents(u8* ptr) {
-    g_Dialogue.eventCur = ptr;
-#else
 static void SetCutsceneEvents(u8* ptr) {
     g_Dialogue.eventCur = ptr + 0x100000;
 #endif
@@ -255,17 +252,15 @@ void EntityCutsceneDialogue(Entity* self) {
     s32 i, j;
     s16 uCoord, vCoord;
     u16 nextChar;
-#ifdef VERSION_PSP
     s32 charWidth;
     u8* charBuffer1;
     u8* charBuffer2;
     u32 tempChar;
     bool endLoop;
-#endif
     RECT rect;
     s32 ptr;
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     DisableAutoPowerOff();
 #endif
 
@@ -314,7 +309,7 @@ void EntityCutsceneDialogue(Entity* self) {
         nextChar = 0;
         // This is a big while loop which ends in the ifdef on line 639
         while (true) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             nextChar = *g_Dialogue.scriptCur++;
             endLoop = false;
             if (PadReadPSP() & PAD_START) {
@@ -347,7 +342,7 @@ void EntityCutsceneDialogue(Entity* self) {
                     }
                     // This is line number increment
                     g_Dialogue.nextCharY++;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     g_Dialogue.nextCharY &= CS_LINE_MAX;
 #elif defined(KO_DLG16)
                 g_Dialogue.nextCharY &= 3; /* 4 KO line buffers (y 384..447), same as no3/lib/nz0/sel/top */
@@ -363,11 +358,11 @@ void EntityCutsceneDialogue(Entity* self) {
                             g_Dialogue.portraitAnimTimer = 0;
                             self->step_s = DIALOG_BOX_INIT;
                             self->step++;
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
                             return;
 #endif
                         }
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
                         continue;
 #endif
                     } else {
@@ -377,7 +372,7 @@ void EntityCutsceneDialogue(Entity* self) {
                     }
                     return;
                 case CSOP_SET_SPEED:
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     *g_Dialogue.scriptCur++;
 #else
                 g_Dialogue.unk17 = *g_Dialogue.scriptCur++;
@@ -394,7 +389,7 @@ void EntityCutsceneDialogue(Entity* self) {
                         continue;
                     }
                     prim = g_Dialogue.prim[0];
-                    for (i = 0; i < LEN(g_Dialogue.prim) - 1; i++) {
+                    for (i = 0; i < LEN(g_Dialogue.prim); i++) {
                         prim->drawMode = DRAW_HIDE;
                         prim = prim->next;
                     }
@@ -405,19 +400,14 @@ void EntityCutsceneDialogue(Entity* self) {
                         continue;
                     }
                     i = *g_Dialogue.scriptCur++;
-                    prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+                    prim = g_Dialogue.primPortrait;
                     j = *g_Dialogue.scriptCur++;
-#ifdef VERSION_PSP
                     charWidth = j & 1;
                     uCoord = u_coords[charWidth];
                     vCoord = v_coords[charWidth];
-#else
-                uCoord = u_coords[j & 1];
-                vCoord = v_coords[j & 1];
-#endif
                     prim->clut = cluts[i];
                     prim->tpage = 144;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     prim->u0 = prim->u2 = uCoord;
                     prim->u1 = prim->u3 = uCoord + 47;
 #else
@@ -440,7 +430,7 @@ void EntityCutsceneDialogue(Entity* self) {
                     CutsceneUnk4();
                     prim->priority = 510;
                     prim->drawMode = DRAW_DEFAULT;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     DrawCutsceneActorName(
                         i, self, actor_names, actor_name_len_index,
                         actor_name_index, 4);
@@ -455,7 +445,7 @@ void EntityCutsceneDialogue(Entity* self) {
                         continue;
                     }
                     prim = g_Dialogue.prim[0];
-                    for (i = 0; i < LEN(g_Dialogue.prim) - 1; i++) {
+                    for (i = 0; i < LEN(g_Dialogue.prim); i++) {
                         prim->drawMode = DRAW_HIDE;
                         prim = prim->next;
                     }
@@ -471,7 +461,7 @@ void EntityCutsceneDialogue(Entity* self) {
                     }
                     g_Dialogue.startX = *g_Dialogue.scriptCur++;
                     g_Dialogue.startY = *g_Dialogue.scriptCur++;
-                    prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+                    prim = g_Dialogue.primPortrait;
                     prim = prim->next;
                     prim->y0 = prim->y1 = g_Dialogue.startY;
                     prim->y2 = prim->y3 = g_Dialogue.startY + 72;
@@ -492,7 +482,7 @@ void EntityCutsceneDialogue(Entity* self) {
                 case CSOP_PLAY_SOUND:
                     if (skip_cutscene) {
 // psp and psx refuse to agree on this particular increment
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                         g_Dialogue.scriptCur += 2;
 #else
                     g_Dialogue.scriptCur++;
@@ -531,7 +521,7 @@ void EntityCutsceneDialogue(Entity* self) {
                     ptr |= (u_long)*g_Dialogue.scriptCur++;
                     ptr <<= 4;
                     ptr |= (u_long)*g_Dialogue.scriptCur++;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     ptr += (u_long)cutscene_script_ptr;
 #endif
                     SetCutsceneEvents((u8*)ptr);
@@ -546,7 +536,7 @@ void EntityCutsceneDialogue(Entity* self) {
                     ptr |= (u_long)*g_Dialogue.scriptCur++;
                     ptr <<= 4;
                     ptr |= (u_long)*g_Dialogue.scriptCur++;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     ptr += (u_long)cutscene_script_ptr;
 #else
                 ptr += 0x100000;
@@ -560,7 +550,7 @@ void EntityCutsceneDialogue(Entity* self) {
                     ptr |= (u_long)*g_Dialogue.scriptCur++;
                     ptr <<= 4;
                     ptr |= (u_long)*g_Dialogue.scriptCur;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     ptr += (u_long)cutscene_script_ptr;
                     g_Dialogue.scriptCur = (u8*)ptr;
 #else
@@ -575,7 +565,7 @@ void EntityCutsceneDialogue(Entity* self) {
                     ptr |= (u_long)*g_Dialogue.scriptCur++;
                     ptr <<= 4;
                     ptr |= (u_long)*g_Dialogue.scriptCur;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     ptr += (u_long)cutscene_script_ptr;
                     g_Dialogue.scriptCur = (u8*)ptr;
 #else
@@ -608,7 +598,7 @@ void EntityCutsceneDialogue(Entity* self) {
                         ptr |= (u_long)*g_Dialogue.scriptCur++;
                         ptr <<= 4;
                         ptr |= (u_long)*g_Dialogue.scriptCur++;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                         switch (ptr) {
                         case 0:
                             ptr = (u_long)&gfx_portrait_alucard;
@@ -679,7 +669,7 @@ void EntityCutsceneDialogue(Entity* self) {
                         continue;
                     }
                     g_Dialogue.nextCharTimer = g_Dialogue.unk17;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     endLoop = true;
                 } // This closes the CSOP switch for psp
                 if (endLoop) {
@@ -728,7 +718,7 @@ void EntityCutsceneDialogue(Entity* self) {
 #else
         vCoord = (g_Dialogue.nextCharY * 12) + 384;
 #endif
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         StoreImage(&rect, (u_long*)charBuffer1);
         for (i = 0; i < 32; i++) {
             // swaps the upper and lower 4 bits of each member
@@ -818,9 +808,9 @@ void EntityCutsceneDialogue(Entity* self) {
 #else
 #ifdef MOD_KO
         /* ko engtab dialogue ASCII: . , ! ? digits/letters in KO dialogue use the MGalmuri12 cells via
-         * KO_ENGTAB (94xu16 at 0x8009EF00), 12-col direct + kind0, advance KO_ENG_ADV (4/8 px). * A miss (0) keeps the original-font MoveImage path below. */
-        if (nextChar > 0x20 && nextChar < 0x7F && ((const u16*)0x8009EF00)[nextChar - 0x21]) {
-            u_long* eng_glyph = (u_long*)g_api.func_80106A28(((const u16*)0x8009EF00)[nextChar - 0x21], 1);
+         * KO_ENGTAB (94xu16 at 0x801F0020), 12-col direct + kind0, advance KO_ENG_ADV (4/8 px). * A miss (0) keeps the original-font MoveImage path below. */
+        if (nextChar > 0x20 && nextChar < 0x7F && ((const u16*)0x801F0020)[nextChar - 0x21]) {
+            u_long* eng_glyph = (u_long*)g_api.func_80106A28(((const u16*)0x801F0020)[nextChar - 0x21], 1);
             if (eng_glyph) {
                 LoadTPage(eng_glyph, 0, 0, g_Dialogue.nextCharX, (g_Dialogue.nextCharY * 16) + 0x180, 0xC, 0x10);
                 g_Dialogue.nextCharX += KO_ENG_ADV(nextChar);
@@ -833,7 +823,7 @@ void EntityCutsceneDialogue(Entity* self) {
             s32 ko_y;
             if (nextChar >= 0x80 && nextChar < 0xF0) {
                 /* 1-byte promotion: KO_PROMO_TBL_ADDR (dra.h), gen_ko_promo.py */
-                ko_ch = ((u16*)0x8009F000)[nextChar - 0x80];
+                ko_ch = ((u16*)0x801F00DC)[nextChar - 0x80];
             } else {
                 ko_ch = (nextChar << 8) | *g_Dialogue.scriptCur++;
             }
@@ -852,7 +842,7 @@ void EntityCutsceneDialogue(Entity* self) {
 #endif
         break;
     case DIALOGUE_LOAD_PORTRAIT:
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         ptr = g_Dialogue.nextCharY;
         ptr = (ptr + 1) & CS_LINE_MAX;
         if (!self->step_s) {
@@ -864,7 +854,7 @@ void EntityCutsceneDialogue(Entity* self) {
                 prim->drawMode = DRAW_HIDE;
             }
         }
-        for (i = 0; i < LEN(g_Dialogue.prim) - 1; i++) {
+        for (i = 0; i < LEN(g_Dialogue.prim); i++) {
             if (i == ptr) {
                 continue;
             }
@@ -881,7 +871,7 @@ void EntityCutsceneDialogue(Entity* self) {
         }
         break;
     case DIALOGUE_START_TEXT:
-        prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+        prim = g_Dialogue.primPortrait;
         prim->x0 = prim->x2 -= 4;
         prim->x1 = prim->x3 += 4;
         prim->y0 = prim->y1 -= 6;
@@ -896,7 +886,7 @@ void EntityCutsceneDialogue(Entity* self) {
         }
         break;
     case DIALOGUE_UNLOAD_PORTRAIT:
-        prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+        prim = g_Dialogue.primPortrait;
         prim->x0 = prim->x2 += 4;
         prim->x1 = prim->x3 -= 4;
         prim->y0 = prim->y1 += 6;
@@ -960,7 +950,7 @@ void EntityCutsceneDialogue(Entity* self) {
             if (!uCoord) {
                 g_api.FreePrimitives(g_Dialogue.primIndex[0]);
                 g_Dialogue.primIndex[0] = -1;
-                prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+                prim = g_Dialogue.primPortrait;
                 prim = prim->next;
                 prim->drawMode = DRAW_TPAGE | DRAW_TRANSP;
                 prim = prim->next;
@@ -970,7 +960,7 @@ void EntityCutsceneDialogue(Entity* self) {
             break;
         case DIALOG_BOX_DRAW_BLUE:
             uCoord = false;
-            prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+            prim = g_Dialogue.primPortrait;
             prim = prim->next;
             if (prim->r0 < 16) {
                 PRED(prim) = 0;
@@ -998,7 +988,7 @@ void EntityCutsceneDialogue(Entity* self) {
         }
         break;
     case DIALOGUE_CLOSE_DIALOG_BOX:
-        prim = g_Dialogue.prim[LEN(g_Dialogue.prim) - 1];
+        prim = g_Dialogue.primPortrait;
         prim = prim->next;
         g_Dialogue.portraitAnimTimer--;
         if (g_Dialogue.portraitAnimTimer >= 12) {

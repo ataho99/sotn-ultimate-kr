@@ -8,7 +8,7 @@
 # 출력 B (DRA용, Ultimate Saturn 레이아웃): src/dra/gen/us/equipment_mod_ko.h,
 #         accessories_mod_ko.h + src/dra/gen/us/ko_jp_bundle.bin (121행 규칙 +
 #         Saturn 신규행). config_us.h MOD_KO 게이트가 이 파일들을
-#         포함 (MOD_SATURN && MOD_DRA_CONFIG 안). DRA retail 고정(#3518 계열).
+#         포함 (MOD_ULTIMATE && MOD_DRA_CONFIG 안). DRA retail 고정(#3518 계열).
 # 이름 규칙 (_mod 대상): 공유행은 같은 idx로 equipment.h 키를 찾아 쓰고,
 # Saturn 전용행(장비 0xA9-0xAF·0xE0-0xE3, 악세 0x5A-0x5C)은 equipment_mod.h 키.
 # 특수행(retail 0xA9-0xD8 = mod 0xB0-0xDF)은 이름/desc가 비어 있어 스킵.
@@ -211,7 +211,14 @@ def bake_names():
 
 # --- DRA용 _mod_ko.h (_mod 표를 원본으로) ---
 MOD_BUNDLE = "ko_jp_bundle.bin"
-MOD_BUNDLE_BASE = 0x801F0000  # KR hanpae name-block address (bundle load target)
+def area(name):
+    """an address of the resident pack (mod/korean.h)"""
+    import re as _re
+    t = io.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../include/mod/korean.h"), encoding="utf-8").read()
+    return int(_re.search(r"#define KO_AREA_%s (0x[0-9A-Fa-f]+)" % name, t).group(1), 16)
+
+
+MOD_BUNDLE_BASE = area("NAMES")
 
 
 def mod_key(mod_src, retail_src, tag, idx, ko, kind):

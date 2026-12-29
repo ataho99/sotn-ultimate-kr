@@ -13,7 +13,7 @@ import re
 
 REPO = KO_REPO
 WK = KO_WK
-HDR = (REPO + "/mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h")
+HDR = (REPO + "/mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h")
 BAK = HDR + ".ko_en"
 
 

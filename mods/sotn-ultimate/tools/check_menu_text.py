@@ -21,10 +21,10 @@ nm = subprocess.run(["mipsel-linux-gnu-nm", os.path.join(ROOT, "build/us/dra.elf
                     capture_output=True, text=True).stdout
 sym = {p[2]: int(p[0], 16) for p in (l.split() for l in nm.splitlines()) if len(p) == 3}
 data = json.load(open(os.path.join(ROOT, "build/us/menu_text.json")))
-# SEL has one address per build kind (normal / MOD_SATURN_STAGE_TEST): the
+# SEL has one address per build kind (normal / MOD_ULTIMATE_STAGE_TEST): the
 # built DRA must match one of them
 sel = re.findall(r"#define MOD_MENU_STR \(\(u8\*\)(0x[0-9A-F]+)\)",
-                 read_src("src/st/sel/2C048.c"))
+                 read_src("src/st/sel/select.c"))
 bad = []
 if sym.get("g_MenuStr") not in [int(a, 16) for a in sel]:
     bad.append("SEL MOD_MENU_STR %s, DRA g_MenuStr 0x%X" % (" / ".join(sel), sym.get("g_MenuStr", 0)))

@@ -4,7 +4,7 @@
 // A key without an _ADDR macro is still a placeholder: the stage shows the English label.
 #pragma once
 #define KO_FIELD_PICK(a, en) ((*(volatile u8*)(a)) ? (char*)(a) : (en))
-#define KO_FIELD_MIST_ALUCARD_ADDR 0x8009F300 /* 이 벽은 안개가 되면 / 빠져나갈 수 있을 것 같다 (47 B) */
-#define KO_FIELD_MIST_RICHTER_ADDR 0x8009F380 /* 이 벽은 나와는 해당 없군 (27 B) */
-#define KO_FIELD_SEALED_DOOR_ADDR 0x8009F400 /* 마법으로 잠겨 있다 (21 B) */
-#define KO_FIELD_NO4_BRIDGE_ADDR 0x8009F480 /* 폭포 너머의 나무다리에도 / 무언가 나타난 것 같다 (49 B) */
+#define KO_FIELD_MIST_ALUCARD_ADDR 0x801F021C /* 이 벽은 안개가 되면 / 빠져나갈 수 있을 것 같다 (47 B) */
+#define KO_FIELD_MIST_RICHTER_ADDR 0x801F0254 /* 이 벽은 나와는 해당 없군 (27 B) */
+#define KO_FIELD_SEALED_DOOR_ADDR 0x801F028C /* 마법으로 잠겨 있다 (21 B) */
+#define KO_FIELD_NO4_BRIDGE_ADDR 0x801F02C4 /* 폭포 너머의 나무다리에도 / 무언가 나타난 것 같다 (49 B) */

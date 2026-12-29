@@ -10,13 +10,11 @@
 #define KO_SUB_ENABLE 1 /* 094_16 = 0 (A-gap fix only, no subtitles); 100 = the 8px area version */
 #if KO_SUB_ENABLE && defined(MOD_KO) && (defined(KO_SUB_FAERIE) || defined(KO_SUB_DEMON))
 #define KO_SUBTITLE 1
-#define KO_AREA_BASE 0x801F3000 /* MOD_NEWAREA_BASE (mods/sotn-ultimate/include/game_mod.h) */
-#define KO_AREA_MAGIC 0x4B4F5231 /* 'KOR1' */
 // the area's header word +20: SubCmd(cmd, id): 1 = show the voice id, 2 = hide
 static void KoSubCmd(s32 cmd, s32 id) {
     u32* h = (u32*)KO_AREA_BASE;
 
-    if (h[0] == KO_AREA_MAGIC && h[5] != 0) {
+    if (h[0] == MOD_NEWAREA_MAGIC && h[5] != 0) {
         ((void (*)(s32, s32))h[5])(cmd, id);
     }
 }

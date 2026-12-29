@@ -9,6 +9,7 @@ Output: per line one or two rows (<= ROWMAX cells, split at the space that balan
         and never touches the plate.  Cell rule = gen_ko_8p.py's (v11 MGalmuri8 16x15 cell, columns 0..7, 8 rows from the first ink row;
         a character v11 lacks: Galmuri7.ttf at size 8), same positive control (it must reproduce the plate's cells bit for bit).
 """
+import re
 import csv
 import io
 import os
@@ -165,14 +166,16 @@ def main():
     for r in rows:
         vid, text, frames = r[0], r[2], int(r[-1])
         parts = split(text)
-        k = "ko_sub8_%s" % vid
-        for pi, part in enumerate(parts):
+        f = (frames + 3) // 4
+        assert f < 256, (vid, frames)
+        rec = bytes([int(vid, 16) & 255, int(vid, 16) >> 8, f])
+        for part in parts:
             bb = encode(part)
             maxrow = max(maxrow, len(part))
-            out.append('static const char %s_%d[] = "%s";' % (k, pi, "".join("\\x%02X" % x for x in bb)))
-        ents.append("{0x%s, %s_0, %s_1, %d}" % (vid, k, k, frames))
-    out.append("typedef struct { u16 id; const char* r0; const char* r1; u16 frames; } KoSub8Line;")
-    out.append("static const KoSub8Line g_KoSub8Lines[%d] = {%s};" % (len(ents), ", ".join(ents)))
+            rec += bb + b"\0"
+        ents.append(rec)
+    # one after another: the voice id (2 bytes), a quarter of the frames (0: until the voice's end), the two rows, each ended by a 0
+    out.append("static const u8 g_KoSub8Lines[%d] = {%s};" % (sum(len(e) for e in ents), ",\n    ".join(", ".join(str(x) for x in e) for e in ents)))
 
     # the field voices (player / boss): one row per line, a line per (stage, id set)
     fld = []
@@ -187,15 +190,14 @@ def main():
         assert len(text) <= 23, ("field line: one row of <= 23 cells", text)
         idl = [int(x, 16) for x in ids.split(";") if x]
         assert idl and colr in (0, 2, 3, 4, 5), q   # speaker colour: 0 player, 2 Maria/NPC, 3 mob, 4 boss, 5 Dracula/Shaft (1 = familiar: its own table)
-        out.append('static const char ko_fld_%d[] = "%s";' % (fi, "".join("\\x%02X" % x for x in encode(text))))
-        out.append("static const u16 ko_fld_%d_ids[%d] = {%s};" % (fi, len(idl), ", ".join("0x%X" % x for x in idl)))
-        fents.append("{0x%s, %d, %d, 0x%s, %d, ko_fld_%d_ids, ko_fld_%d}" % (stage, colr, len(idl), slot, frames, fi, fi))
-    out.append("typedef struct { u8 stage; u8 col; u8 n; u8 slot; u16 frames; const u16* ids; const char* r0; } KoFieldLine;")
-    if not fents:  # (an empty array is not C89) one entry no stage ever matches
-        out.append("static const u16 ko_fld_none_ids[1] = {0};")
-        out.append('static const char ko_fld_none[] = "";')
-        fents.append("{0xFE, 0, 0, 0xFF, 0, ko_fld_none_ids, ko_fld_none}")
-    out.append("static const KoFieldLine g_KoFieldLines[%d] = {%s};" % (len(fents), ", ".join(fents)))
+        idl = sorted(set(idl))
+        gaps = [b - a for a, b in zip(idl, idl[1:])]
+        assert len(idl) < 16 and frames < 256 and max(gaps + [0]) < 256, q
+        fents.append(bytes([int(stage, 16), colr << 4 | len(idl), frames, int(slot, 16), idl[0] & 255, idl[0] >> 8] + gaps) + encode(text) + b"\0")
+    # one after another: the stage (0xFF: any), the colour and the number of ids, the frames, the entity followed (0xFF: a fixed spot), the
+    # first id (2 bytes), what each next one adds, the text, a 0. The first line that matches is shown
+    fb = b"".join(fents) or bytes([0xFE, 1, 0, 0xFF, 0, 0, 0])  # (none: one no stage ever matches)
+    out.append("static const u8 g_KoFldPack[%d] = {%s};" % (len(fb), ", ".join(str(x) for x in fb)))
     print("field voice lines: %d" % len(fld))
     # the songs: the vocal phrases' start / end frames (60 per second) and, when a lyric file gives it, the line's Korean text
     lyr = {}
@@ -263,6 +265,14 @@ def main():
     out.append("#define KO_SUB8_NAUX %d" % len(codes))
     out.append("static const u16 g_KoSub8AuxCode[%d] = {%s};" % (len(codes), ", ".join("0x%04X" % c for c in codes)))
     out.append("static const u8 g_KoSub8AuxCell[%d] = {%s};" % (8 * len(codes), ", ".join("0x%02X" % x for c in codes for x in aux[c])))
+    # v1.6: the songs' rows apart (newarea_song.c); the empty row is both files'
+    issong = lambda l: re.match(r"static const char ko_song_|typedef struct .* KoSongLine;|static const KoSongLine |#define KO_SONG_N", l) is not None
+    empty = 'static const char ko_song_empty[] = "";'
+    songs = [l for l in out if issong(l)]
+    assert len(songs) > 10 and empty in songs, len(songs)
+    io.open(os.path.join(os.path.dirname(OUT), "song_str.h"), "w", encoding="utf-8", newline="").write(
+        chr(10).join(["// gen_ko_sub8.py: the song subtitles' rows (do not edit)"] + songs) + chr(10))
+    out = [l for l in out if not issong(l) or l == empty]
     io.open(OUT, "w", encoding="utf-8", newline="").write(chr(10).join(out) + chr(10))
     print("sub_str.h: %d lines, longest row %d cells, %d aux cells (%d B)" % (len(rows), maxrow, len(codes), 10 * len(codes)))
 

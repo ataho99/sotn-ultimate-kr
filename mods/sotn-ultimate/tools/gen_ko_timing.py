@@ -21,7 +21,7 @@
 # Two sources:
 #   yaml  the stage cutscene yamls under assets/ (default)
 #   mar   the Saturn Maria fight scripts, the MOD_KO branch of g_MbScriptPre /
-#         g_MbScriptPost in mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h
+#         g_MbScriptPost in mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h
 #         (written by gen_ko_mar.py, so run this after it; --hdr overrides the path)
 #
 # Size-locked yamls (gen_ko_splice keeps every script at its retail size, absolute
@@ -44,7 +44,7 @@ SPEED_CAP = 8    # frames per glyph at most
 VOICE_LO, VOICE_HI = 0x300, 0x600
 RE_OP = re.compile(r"^(\s*-\s*\[)(\w+)(?:,\s*(.*?))?(\]\s*)$")
 RE_MACRO = re.compile(r"^(\w+)\((.*)\)$")
-MAR_HDR = "mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h"
+MAR_HDR = "mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h"
 MAR_ARRAYS = ("g_MbScriptPre", "g_MbScriptPost", "g_MbScriptPrePsp",
               "g_MbScriptPostPsp")
 
@@ -60,7 +60,7 @@ FILES = [
     "assets/st/top/cutscene_data.yaml",
     "assets/st/no4/cutscene_data_ferryman_left_psx.yaml",
     "assets/st/no4/cutscene_data_ferryman_right_psx.yaml",
-    "assets/st/sel/cutscene_endings.yaml",
+    "assets/st/sel/us/cutscene_endings.yaml",
 ]
 
 

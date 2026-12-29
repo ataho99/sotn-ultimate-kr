@@ -143,7 +143,17 @@ void EntityBossDoors(Entity* self) {
         }
 
         MoveEntity();
+#if defined(MOD_ULTIMATE)
+        // door smoke every other frame (slowdown: a 37-frame translucent puff
+        // a frame, up to 32); from the SOTN Ultimate add-on (Gerardo, aquagon)
+        // (every frame in a demo, as retail: each puff draws Random(), and the
+        // Librarian's tactics replay retail's sequence; 2026-12-17)
+        entity = (g_Timer & 1) && g_DemoMode == Demo_None
+                     ? NULL
+                     : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#else
         entity = AllocEntity(&g_Entities[224], &g_Entities[256]);
+#endif
         if (entity != NULL) {
             CreateEntityFromEntity(E_INTENSE_EXPLOSION, self, entity);
             entity->params = 0x10;
@@ -179,7 +189,7 @@ void EntityBossDoors(Entity* self) {
 
     case 4:
         if (!g_bossDoorsLocked) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             doorTilemap = D_pspeu_092637C8;
 #else
             doorTilemap = D_us_8018113C;
@@ -204,7 +214,17 @@ void EntityBossDoors(Entity* self) {
             self->velocityX = FIX(-0.75);
         }
         MoveEntity();
+#if defined(MOD_ULTIMATE)
+        // door smoke every other frame (slowdown: a 37-frame translucent puff
+        // a frame, up to 32); from the SOTN Ultimate add-on (Gerardo, aquagon)
+        // (every frame in a demo, as retail: each puff draws Random(), and the
+        // Librarian's tactics replay retail's sequence; 2026-12-17)
+        entity = (g_Timer & 1) && g_DemoMode == Demo_None
+                     ? NULL
+                     : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#else
         entity = AllocEntity(&g_Entities[224], &g_Entities[256]);
+#endif
         if (entity != NULL) {
             CreateEntityFromEntity(E_INTENSE_EXPLOSION, self, entity);
             entity->params = 0x10;
@@ -223,7 +243,7 @@ void EntityBossDoors(Entity* self) {
     }
 }
 
-static s32 BossDoorHelper(Entity* self) UNUSED {
+static UNUSED s32 BossDoorHelper(Entity* self) {
     s32 offsetY;
 
     MoveEntity();

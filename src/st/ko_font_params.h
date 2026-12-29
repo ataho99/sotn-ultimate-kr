@@ -64,12 +64,12 @@
 
 /* resident Hangul glyph uploader of the pickup popup (mods/sotn-ultimate/src/menu/eq_pop.c, dra.h KO_POP_GLYPH) */
 #ifdef MOD_KO
-#define KO_PopGlyph ((void (*)(u16, s32))0x8009F280)
-#define KO_PopupText ((void (*)(u8*, u8))0x8009E640)
+#define KO_PopGlyph ((void (*)(u16, s32))0x801F0400)
+#define KO_PopupText ((void (*)(u8*, u8))0x801F0468)
 #endif
 
 /* speaker-name tag (cutscene_actor_name.h) and bottom-corner popup (popup.h) use the same
- * per-cell advance table as the menu (0x8009F200 = KO_FONT8_ADV_ADDR, ARC_KO): re-baked ASCII cells advance ink
+ * per-cell advance table as the menu (0x801F01BC = KO_FONT8_ADV_ADDR, ARC_KO): re-baked ASCII cells advance ink
  * width + 2 and are drawn 1 px right of the pen, space 4, table 0 = 8 px. ONE table read per character: the caller
  * stores KO_NAME_LOOK(ch) in a local and passes it to KO_NAME_OFF / KO_NAME_ADV.
  * Per-overlay switch: `#define KO_NAME_FIXED 1` BEFORE the first include of the overlay's cutscene.c / popup.c
@@ -77,8 +77,8 @@
  * (list: tools/build_ko_trial.sh KO_NAME_FIXED_OVERLAYS; stsel 8 B margin). */
 #ifdef MOD_KO
 #ifndef KO_NAME_FIXED
-#define KO_NAME_LOOK(ch) (((const u8*)0x8009F200)[(u8)(ch)])
-#define KO_POP_LOOK(ch) (((u8)(ch) < 0x60) ? ((const u8*)0x8009F200)[(u8)(ch)] : 0)
+#define KO_NAME_LOOK(ch) (((const u8*)0x801F01BC)[(u8)(ch)])
+#define KO_POP_LOOK(ch) (((u8)(ch) < 0x60) ? ((const u8*)0x801F01BC)[(u8)(ch)] : 0)
 #define KO_NAME_ADV(a) ((a) ? (a) : 8)
 #define KO_NAME_OFF(a) ((a) ? 1 : 0)
 #define KO_NAME_SP 4

@@ -186,7 +186,7 @@ bool CheckBackForwardInput(void) {
     return 0;
 }
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // 097: the six spell commands are "R1 held (the tick's MOD_EASY_R1 bit) + a face button + the posture"; the casting is the game's own
 // (CastSpell, Perform*, LearnSpell). steps: 1 = standing / walking (MOD_CAST_STEP), 2 = crouching, 4 = not while g_Player.unk72.
 // The face button is used up when the spell goes off (as the retail commands' last button was).
@@ -343,8 +343,8 @@ bool CheckDarkMetamorphosisInput(void) {
         }
 
         if ((g_Player.padTapped & (PAD_SQUARE | PAD_CIRCLE)) &&
-            !(g_Player.unk46 & 0x8000) &&
-            MOD_CAST_STEP() && (CastSpell(SPELL_DARK_METAMORPHOSIS) != 0)) {
+            !(g_Player.unk46 & 0x8000) && MOD_CAST_STEP() &&
+            (CastSpell(SPELL_DARK_METAMORPHOSIS) != 0)) {
             PerformDarkMetamorphosis();
             g_ButtonCombo[COMBO_DARK_METAMORPH].buttonsCorrect = 0;
             LearnSpell(SPELL_DARK_METAMORPHOSIS);
@@ -732,8 +732,8 @@ bool CheckSoulStealInput(void) {
             break;
         }
         if ((g_Player.padTapped & (PAD_SQUARE | PAD_CIRCLE)) &&
-            !(g_Player.unk46 & 0x8000) &&
-            MOD_CAST_STEP() && (CastSpell(SPELL_SOUL_STEAL) != 0)) {
+            !(g_Player.unk46 & 0x8000) && MOD_CAST_STEP() &&
+            (CastSpell(SPELL_SOUL_STEAL) != 0)) {
             PerformSoulSteal();
             g_ButtonCombo[COMBO_SOUL_STEAL].buttonsCorrect = 0;
             LearnSpell(SPELL_SOUL_STEAL);

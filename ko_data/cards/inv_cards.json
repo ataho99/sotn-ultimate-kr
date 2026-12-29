@@ -1,0 +1,100 @@
+{
+ "RNO0": {
+  "stage": "rno0",
+  "text": "비광석 복도",
+  "head": "00000000000000000ff0ff079448b3a1",
+  "len": 1759,
+  "sha": "699a9b21177c44c628f8e58abeaa4c9d3cd24849ffc2ccc3bbd9cc35639ef387"
+ },
+ "RNO1": {
+  "stage": "rno1",
+  "text": "이계 측 외벽",
+  "head": "00000000000000000ff0ff0ff0ff0591",
+  "len": 1388,
+  "sha": "6ad37c99b16f5d54cfd1887acda63d2e104bdf47b46a10446b37ccbfbb6fd548"
+ },
+ "RLIB": {
+  "stage": "rlib",
+  "text": "금서보관고",
+  "head": "00000000000000000ff0ff084469b180",
+  "len": 1409,
+  "sha": "2c16cf7fd8b8603151e4e519195281baeea7198e23b2f0b67c3471d51d6a6050"
+ },
+ "RCAT": {
+  "stage": "rcat",
+  "text": "공중묘지",
+  "head": "00000000000000000ff0ff08a448b3a1",
+  "len": 1475,
+  "sha": "76ab8a96c58b4825e5f37fe5e6ee92cc552fafb24bea053fb1efff6ca845e102"
+ },
+ "RNO2": {
+  "stage": "rno2",
+  "text": "사익의 방",
+  "head": "00000000000000000ff0ff094448b3a1",
+  "len": 1359,
+  "sha": "00d780abcef11e4b416c0e0a915969d068e99fe97584da08e7b97a70b5c2f669"
+ },
+ "RCHI": {
+  "stage": "rchi",
+  "text": "동굴",
+  "head": "00000000000000000ff0ff0ff0ff0561",
+  "len": 1016,
+  "sha": "cccd4ebfc32de4c061d36210b6ba5917e8ac2824a292277c81ed032b5d2f9246"
+ },
+ "RDAI": {
+  "stage": "rdai",
+  "text": "이단예배당",
+  "head": "00000000000000000ff0ff0ff0ff0883",
+  "len": 988,
+  "sha": "be4c0b493504bd6f5a10b22aa796102a94d54eb9e764224b6ef5e1d24ca080da"
+ },
+ "RNO4": {
+  "stage": "rno4",
+  "text": "천정수맥",
+  "head": "00000000000000000ff0ff0ff0ff0451",
+  "len": 1120,
+  "sha": "646add2a1e976f0d85a149896f8695b06ded86d00967581b196afc6d465f0d91"
+ },
+ "RARE": {
+  "stage": "rare",
+  "text": "안쪽 투기장",
+  "head": "00000000000000000ff0ff0ff0ff0381",
+  "len": 1308,
+  "sha": "dad7a0e49d8b44d74712e3c7ba727805f056391453a740ef2be3dbd7d4f7a62c"
+ },
+ "RTOP": {
+  "stage": "rtop",
+  "text": "뒤집힌 성 최하부",
+  "head": "00000000000000000ff0ff0ff0ff0581",
+  "len": 990,
+  "sha": "8b955782f5bebfd5324f7aa9e9e8aa61f4e194cb2380e0c1d7c590606a09f147"
+ },
+ "RNZ0": {
+  "stage": "rnz0",
+  "text": "흑마술 연구동",
+  "head": "00000000000000000ff0ff6b41583850",
+  "len": 1766,
+  "sha": "ded763252739920123fd3c3e68e11690873d0f3d06875b5c7c296562296d705d"
+ },
+ "RNZ1": {
+  "stage": "rnz1",
+  "text": "뒤집힌 시계탑",
+  "head": "00000000000000000ff0ff0ff0ff04e1",
+  "len": 1397,
+  "sha": "50278af4b855ac5f3538103024e6c1e76b6006edb7338809a1ceb3c18f22ac01"
+ },
+ "TE3": {
+  "stage": "rgdn",
+  "text": "지옥 정원",
+  "head": "00000000000000000ff0ff0a1448b3a1",
+  "len": 1008,
+  "sha": "ca76b8a8334a7a833fc3c8920da9aa975af78d3810a9e41f118d0950e40967ae"
+ },
+ "TE4": {
+  "stage": "rprs",
+  "text": "영혼의 감옥",
+  "head": "00000000000000000ff0ff0ac448b3a1",
+  "len": 880,
+  "sha": "2fb557d85fc39124dce7a3cea0e537919a387a39718820311c33e9be9bc03557"
+ }
+}

@@ -135,19 +135,32 @@ void DrawEntitiesHitbox(s32 drawMode) {
 }
 #endif
 
-#ifndef VERSION_PC
-
-u16 D_80137EF8[0x30];
-
-u16 D_800AC910[] = {
-#ifndef VERSION_US
-    '踪', '眷', '翔', '彷', '徨', '苺', '獰', '賤', '贄',
+#ifdef PLATFORM_PSYZ
+u16 g_CharBuffer[0x42]; // needs  more space on PC
+#else
+u16 g_CharBuffer[0x30];
 #endif
-    '鬱', // last one should be a copyright symbol
+
+u16 g_SjisPages[] = {
+#if !IS_VER_INTL
+    '踪',   '眷', '翔', '彷', '徨', '苺', '獰', '賤', '贄',
+#endif
+
+#ifdef PLATFORM_PSYZ
+    0x9F54, // use raw Shift-JIS value for the copyright symbol
+#else
+    '鬱', // copyright symbol
+#endif
+#if (VERSION >= VER_JP11 && VERSION < VER_US) || VERSION == VER_JP12
+    '憑',
+#endif
+#if VERSION == VER_JP12
+    '顰',
+#endif
 };
 
-u8 D_800AC914[][30] = {
-#ifndef VERSION_US
+u8 g_CustomGlyphs[][30] = {
+#if !IS_VER_INTL
     {
         0x00, 0x20, // □□□□□□□□□□■□□□□□
         0x7C, 0x20, // □■■■■■□□□□■□□□□□
@@ -319,6 +332,44 @@ u8 D_800AC914[][30] = {
         0x18, 0x30, // □□□■■□□□□□■■□□□□
         0x07, 0xC0, // □□□□□■■■■■□□□□□□
     },
+#if (VERSION >= VER_JP11 && VERSION < VER_US) || VERSION == VER_JP12
+    {
+        0x00, 0x00, // □□□□□□□□□□□□□□□□
+        0x47, 0xFC, // □■□□□■■■■■■■■■□□
+        0x24, 0x40, // □□■□□■□□□■□□□□□□
+        0x07, 0xF8, // □□□□□■■■■■■■■□□□
+        0x04, 0x40, // □□□□□■□□□■□□□□□□
+        0x07, 0xF8, // □□□□□■■■■■■■■□□□
+        0x14, 0x40, // □□□■□■□□□■□□□□□□
+        0x27, 0xFC, // □□■□□■■■■■■■■■□□
+        0x40, 0x04, // □■□□□□□□□□□□□■□□
+        0x85, 0x54, // ■□□□□■□■□■□■□■□□
+        0x09, 0x44, // □□□□■□□■□■□□□■□□
+        0x01, 0x18, // □□□□□□□■□□□■■□□□
+        0x48, 0x84, // □■□□■□□□■□□□□■□□
+        0x48, 0x12, // □■□□■□□□□□□■□□■□
+        0x87, 0xF2, // ■□□□□■■■■■■■□□■□
+    },
+#endif
+#if VERSION == VER_JP12
+    {
+        0x00, 0x00, // □□□□□□□□□□□□□□□□
+        0x40, 0x00, // □■□□□□□□□□□□□□□□
+        0x20, 0x00, // □□■□□□□□□□□□□□□□
+        0x10, 0x00, // □□□■□□□□□□□□□□□□
+        0x08, 0x00, // □□□□■□□□□□□□□□□□
+        0x04, 0x00, // □□□□□■□□□□□□□□□□
+        0x02, 0x00, // □□□□□□■□□□□□□□□□
+        0x01, 0x08, // □□□□□□□■□□□□■□□□
+        0x00, 0x88, // □□□□□□□□■□□□■□□□
+        0x00, 0x48, // □□□□□□□□□■□□■□□□
+        0x00, 0x28, // □□□□□□□□□□■□■□□□
+        0x00, 0x18, // □□□□□□□□□□□■■□□□
+        0x01, 0xF8, // □□□□□□□■■■■■■□□□
+        0x00, 0x00, // □□□□□□□□□□□□□□□□
+        0x00, 0x00, // □□□□□□□□□□□□□□□□
+    },
+#endif
 };
 // LUT of ceil(index / 2)
 u16 D_800AC934[] = {0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8};
@@ -326,6 +377,49 @@ u16 D_800AC934[] = {0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8};
 #define ExtractBit(x)                                                          \
     x & 1;                                                                     \
     x >>= 1
+
+void* Krom2RawAdd(int sjiscode);
+#if defined(MOD_KO)
+// v1.6: the glyphs are in banks (dra.h KO_BANK_*): the ones any screen of play may need (always in RAM), the pause menu's
+// (its pack, only while the menu is open) and the stage's own (after the stage file, at the place the table gives). A bank:
+// magic, count, the codes in order, the 16-byte cells. A code in no bank is drawn as a box: never a blank, never another glyph.
+static u8* KoFind(const u16* bank, u16 code) {
+    s32 n, lo, hi, m;
+
+    if (bank[0] != KO_BANK_MAGIC) {
+        return NULL;
+    }
+    n = bank[1];
+    bank += 2;
+    lo = 0;
+    hi = n;
+    while (lo < hi) {
+        m = (lo + hi) >> 1;
+        if (bank[m] < code) {
+            lo = m + 1;
+        } else {
+            hi = m;
+        }
+    }
+    if (lo < n && bank[lo] == code) {
+        return (u8*)(bank + n) + lo * KO_GLYPH_CELL_BYTES;
+    }
+    return NULL;
+}
+
+static u8* KoCell(u16 code) {
+    u8* r = KoFind(KO_BANK_PLAY, code);
+
+    // (the menu's: a reset leaves the menu without its exit steps, and the bank half overwritten)
+    if (!r && MOD_KIT->magic == MOD_KIT_MAGIC && g_GameEngineStep == Engine_Menu && g_GameState == Game_Play) {
+        r = KoFind(KO_BANK_MENU, code);
+    }
+    if (!r) {
+        r = KoFind((u16*)(0x80180000 + (g_StageId < KO_BANK_STAGES ? KO_BANK_TBL[g_StageId] * 8 : 0)), code);
+    }
+    return r ? r : (u8*)(KO_BANK_PLAY + 2 + KO_BANK_PLAY[1]); // (its first cell, code 0: the box)
+}
+#endif
 
 u16* func_80106A28(u16 ch, u16 kind) {
     u8* bitmap;
@@ -347,7 +441,7 @@ u16* func_80106A28(u16 ch, u16 kind) {
     u16 n = ch - KO_GLYPH_BASE;
     u16 ko12 = 0;
     if (n < KO_GLYPH_COUNT) {
-        bitmap = (u8*)(KO_GLYPH_BLOCK_ADDR + n * KO_GLYPH_CELL_BYTES);
+        bitmap = KoCell(ch);
 #ifdef KO_GLYPH_12COL
         ko12 = 1;
 #endif
@@ -357,14 +451,15 @@ u16* func_80106A28(u16 ch, u16 kind) {
     bitmap = (u8*)Krom2RawAdd(ch);
 #endif
     if (bitmap == (u8*)-1) {
-        srcPtr = D_800AC910;
-        for (i = 0; i < LEN(D_800AC914); i++) {
+        // If the BIOS doesn't contain the character, look up a custom glyph
+        srcPtr = g_SjisPages;
+        for (i = 0; i < LEN(g_CustomGlyphs); i++) {
             if (ch == *srcPtr++) {
-                bitmap = D_800AC914[i];
+                bitmap = g_CustomGlyphs[i];
             }
         }
         if (bitmap == (u8*)-1) {
-            ch = 0x819A;
+            ch = 0x819A; // Use ★ when a character is not found
             bitmap = (u8*)Krom2RawAdd(ch);
         }
     }
@@ -372,20 +467,30 @@ u16* func_80106A28(u16 ch, u16 kind) {
     }
 #endif
 
-    srcPtr = D_80137EF8;
+    srcPtr = g_CharBuffer;
 #if defined(MOD_KO)
 #ifdef KO_GLYPH_12COL
     if (ko12) {
-        // v13n: cell = 12 cols x 15 rows 1bpp MSB-first, 180 bits = 23 B, no
-        // squeeze. Ink = stage-1 value 4 (full), same word layout as below:
+        // v1.6: cell = 16 B (it was 23: 12 cols x 15 rows; the ink is within 11 x 11 of them). Bits MSB-first: 11 rows of
+        // 11 columns from row 2 + n on, n = the two bits at 121 (0; 1 or 2 for the six cells with a tail: , p y g j q),
+        // then the next row's first 5 columns (tools/ko_glyph_cell16.py packs and checks them).
+        // Ink = stage-1 value 4 (full), same word layout as below:
         // val0 = px0..3, val1 = px4..7, val2 = px8..11, low nibble = left px.
-        u16 bit = 0;
-        for (i = 0; i < 15; i++) {
+        s32 r = -2 - ((bitmap[15] >> 5) & 3);
+        for (i = 0; i < 15; i++, r++) {
             u16 w[3];
+            s32 bit = r * 11;
+            s32 end = 11;
             w[0] = w[1] = w[2] = 0;
-            for (j = 0; j < 12; j++, bit++) {
-                if ((bitmap[bit >> 3] >> (7 - (bit & 7))) & 1) {
-                    w[j >> 2] |= 4 << ((j & 3) * 4);
+            if (r == 11) {
+                bit = 123;
+                end = 5;
+            }
+            if ((u32)r < 12) {
+                for (j = 0; j < end; j++, bit++) {
+                    if ((bitmap[bit >> 3] >> (7 - (bit & 7))) & 1) {
+                        w[j >> 2] |= 4 << ((j & 3) * 4);
+                    }
                 }
             }
             *srcPtr++ = w[0];
@@ -455,8 +560,8 @@ u16* func_80106A28(u16 ch, u16 kind) {
         kind = 0;
     }
 #endif
-    destPtr = D_80137EF8;
-    srcPtr = D_80137EF8;
+    destPtr = g_CharBuffer;
+    srcPtr = g_CharBuffer;
     switch (kind) {
     case 0:
     case 3:
@@ -472,7 +577,6 @@ u16* func_80106A28(u16 ch, u16 kind) {
             *destPtr++ = 0;
         }
         break;
-
     case 1:
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 3; j++) {
@@ -509,7 +613,6 @@ u16* func_80106A28(u16 ch, u16 kind) {
             *destPtr++ = 0;
         }
         break;
-
     case 2:
         for (i = 0; i < 4; i++) {
             for (j = 0; j < 3; j++) {
@@ -545,33 +648,31 @@ u16* func_80106A28(u16 ch, u16 kind) {
     }
     if (kind == 3) {
         for (i = 0; i < 0x42; i++) {
-            dest2 = D_80137EF8[i];
+            dest2 = g_CharBuffer[i];
             if (dest2 & 4) {
-                if ((D_80137EF8[i] & 0xF0) == 0) {
-                    D_80137EF8[i] |= 0x10;
+                if ((g_CharBuffer[i] & 0xF0) == 0) {
+                    g_CharBuffer[i] |= 0x10;
                 }
             }
             if (dest2 & 0x40) {
-                if ((D_80137EF8[i] & 0xF00) == 0) {
-                    D_80137EF8[i] |= 0x100;
+                if ((g_CharBuffer[i] & 0xF00) == 0) {
+                    g_CharBuffer[i] |= 0x100;
                 }
             }
             if (dest2 & 0x400) {
-                if ((D_80137EF8[i] & 0xF000) == 0) {
-                    D_80137EF8[i] |= 0x1000;
+                if ((g_CharBuffer[i] & 0xF000) == 0) {
+                    g_CharBuffer[i] |= 0x1000;
                 }
             }
             if ((dest2 & 0x4000) && (i < 0x41)) {
-                if ((D_80137EF8[i + 1] & 0xF) == 0) {
-                    D_80137EF8[i + 1] |= 1;
+                if ((g_CharBuffer[i + 1] & 0xF) == 0) {
+                    g_CharBuffer[i + 1] |= 1;
                 }
             }
         }
     }
-    return D_80137EF8;
+    return g_CharBuffer;
 }
-
-#endif
 
 bool LoadMonsterLibrarianPreview(s32 monsterId) {
     if (g_IsUsingCd)

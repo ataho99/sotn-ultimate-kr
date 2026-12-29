@@ -8,29 +8,22 @@
 // Chinese bun, Dim Sum set, Pot roast, Sirloin, Turkey, Meal ticket
 #include "weapon_private.h"
 extern u16* g_WeaponCluts[];
-extern s32 g_HandId;
 #include "shared.h"
 #include "gen/w_021_1.h"
 #include "gen/w_021_2.h"
 #define g_Animset w_021_1
 #define g_Animset2 w_021_2
 #include "sfx.h"
-#if defined(MOD_KO)
-/* ko_equip_jp: tail bundle loader (absolute, ARC_KO resident). */
-#define KO_JP_LOAD ((void (*)(s32))0x8009FF40)
-#define KO_JP_BUNDLE_LBA 0x4928F /* 2-pass wired (OFF_BIN_KO_JP, disc end) */
-#define KO_JP_BUNDLE_SECTORS 1
-#endif
 
 // Similar to BottomCornerText which exists in many overlays
 // This one seems to process 2 characters at a time, weird.
 void func_97000_8017AB54(u8* str, u8 lowerLeft) {
 #if defined(MOD_KO)
-    // The food's "got" name: the resident Hangul popup (eq_popt.c KO_PopupText at KO_POP_TEXT 0x8009E640, same call the
+    // The food's "got" name: the resident Hangul popup (eq_popt.c KO_PopupText at KO_POP_TEXT 0x801F0468, same call the
     // stage overlays make from popup.h). The US 8px copy below drew the F0xx..F3xx Hangul pairs as 8px glyph indexes
     // (garbled) and read a pair whose low byte is 0xFF (e.g. 사과 = F0AB F0FF) as the FF escape: it ran past the name's
     // FF 00 and overran toPrint[64] (stack smash -> jump to an odd address, a hard freeze a few tickets in).
-    ((void (*)(u8*, u8))0x8009E640)(str, lowerLeft);
+    ((void (*)(u8*, u8))0x801F0468)(str, lowerLeft);
 }
 #else
     u8 toPrint[64];
@@ -230,7 +223,7 @@ s32 func_97000_8017AF2C(Entity* self, s32 arg1) {
     return 1;
 }
 
-static void EntityWeaponAttack(Entity* self) {
+void EntityWeaponAttack(Entity* self) {
     Collider sp10;
     s16 xShift;
     s16 yShift;
@@ -250,7 +243,7 @@ static void EntityWeaponAttack(Entity* self) {
         // Testing for meal ticket
         if (((self->params >> 8) & 0x7F) == 41) {
             self->params &= 0x80FF;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             {
                 // Saturn port: as on the Saturn, the pool includes its two
                 // new foods. Their equip ids don't fit the pickup's 7-bit
@@ -300,7 +293,16 @@ static void EntityWeaponAttack(Entity* self) {
     case 1:
         if (func_97000_8017AF2C(self, 0) != 0) {
             // Testing for toadstool!
+#if defined(MOD_ULTIMATE)
+            // Saturn port: the Saturn's Smelly rice (its food 41, the
+            // mod's 42: mods/sotn-ultimate/tools/gen_saturn_items.py)
+            // knocks Alucard down as the Toadstool does (Saturn
+            // alucard.c food_got), instead of healing
+            if (((self->params >> 8) & 0x7F) == 7 ||
+                ((self->params >> 8) & 0x7F) == 42) {
+#else
             if (((self->params >> 8) & 0x7F) == 7) {
+#endif
                 self->ext.food.timer = 12;
                 self->step = 4;
                 self->animCurFrame = 0;
@@ -384,7 +386,16 @@ static void EntityWeaponAttack(Entity* self) {
         self->posX.val += self->velocityX;
         if (func_97000_8017AF2C(self, 1) != 0) {
             // Toadstool logic
+#if defined(MOD_ULTIMATE)
+            // Saturn port: the Saturn's Smelly rice (its food 41, the
+            // mod's 42: mods/sotn-ultimate/tools/gen_saturn_items.py)
+            // knocks Alucard down as the Toadstool does (Saturn
+            // alucard.c food_got), instead of healing
+            if (((self->params >> 8) & 0x7F) == 7 ||
+                ((self->params >> 8) & 0x7F) == 42) {
+#else
             if (((self->params >> 8) & 0x7F) == 7) {
+#endif
                 self->ext.food.timer = 12;
                 self->step = 4;
                 self->animCurFrame = 0;
@@ -454,7 +465,7 @@ static void EntityWeaponAttack(Entity* self) {
 s32 func_ptr_80170004(Entity* self) {
     Collider sp10;
     u32 upperParams;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     s32 newFoodFrame;
 #endif
     s16 xShift;
@@ -464,7 +475,7 @@ s32 func_ptr_80170004(Entity* self) {
     s16 yVar;
 
     upperParams = (self->params >> 8) & 0x7F;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the Meal ticket's codes for the Saturn's new foods (food
     // ids 42 and 43, see mods/sotn-ultimate/tools/port_saturn_food.py)
     if (upperParams >= MOD_MEAL_TICKET_NEW) {
@@ -487,7 +498,7 @@ s32 func_ptr_80170004(Entity* self) {
         self->zPriority = PLAYER.zPriority + 2;
         self->facingLeft = PLAYER.facingLeft;
         self->flags = FLAG_POS_CAMERA_LOCKED;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (upperParams >= NUM_HAND_ITEMS) {
             self->animCurFrame = newFoodFrame;
         } else
@@ -508,13 +519,6 @@ s32 func_ptr_80170004(Entity* self) {
                 g_unkGraphicsStruct.BottomCornerTextTimer = 0;
             }
             g_api.PlaySfx(SFX_ITEM_PICKUP);
-#if defined(MOD_KO)
-            /* ko_equip_jp: one boot-load (see the shop note). */
-            if (*(volatile u32*)0x8009EEDC == 0) {
-                KO_JP_LOAD(KO_JP_BUNDLE_LBA);
-                *(volatile u32*)0x8009EEDC = 1;
-            }
-#endif
             temp_s1 = g_api.equipDefs[upperParams].name;
             g_api.AddToInventory(upperParams, EQUIP_HAND);
             func_97000_8017AB54(temp_s1, 1);
@@ -574,13 +578,6 @@ s32 func_ptr_80170004(Entity* self) {
                 g_unkGraphicsStruct.BottomCornerTextTimer = 0;
             }
             g_api.PlaySfx(SFX_ITEM_PICKUP);
-#if defined(MOD_KO)
-            /* ko_equip_jp: one boot-load (see the shop note). */
-            if (*(volatile u32*)0x8009EEDC == 0) {
-                KO_JP_LOAD(KO_JP_BUNDLE_LBA);
-                *(volatile u32*)0x8009EEDC = 1;
-            }
-#endif
             temp_s1 = g_api.equipDefs[upperParams].name;
             g_api.AddToInventory(upperParams, EQUIP_HAND);
             func_97000_8017AB54(temp_s1, 1);
@@ -590,28 +587,28 @@ s32 func_ptr_80170004(Entity* self) {
     }
 }
 
-static void func_ptr_80170008(Entity* self) {}
+void func_ptr_80170008(Entity* self) {}
 
-static void func_ptr_8017000C(Entity* self) {}
+void func_ptr_8017000C(Entity* self) {}
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 21; }
+int GetWeaponId(void) { return 21; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

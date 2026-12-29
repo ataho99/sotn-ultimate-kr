@@ -578,9 +578,9 @@ accessories.h:g_AccessoryDefs:0x46:desc	장비	#hfa8238699c	행운을 부르는 
 accessories.h:g_AccessoryDefs:0x47:name	장비	#hf9b8d61262	라우린의 반지	13		통과	신규 번역
 accessories.h:g_AccessoryDefs:0x47:desc	장비	#h9f2577ad4c	24인분의 힘을 준다	18	144	통과	신규 번역
 accessories.h:g_AccessoryDefs:0x48:name	장비	#h885e65033c	금 반지	7		통과	신규 번역
-accessories.h:g_AccessoryDefs:0x48:desc	장비	#h69262773c6	새김말 "..착용..시계.."	23	144	통과	신규 번역
+accessories.h:g_AccessoryDefs:0x48:desc	장비	#h69262773c6	새김말 "..인..를..시계에..라"	23	144	통과	신규 번역
 accessories.h:g_AccessoryDefs:0x49:name	장비	#ha95e7e23f1	은 반지	7		통과	신규 번역
-accessories.h:g_AccessoryDefs:0x49:desc	장비	#hd8e3f66596	새김말 "..탑..안.."	19	144	통과	신규 번역
+accessories.h:g_AccessoryDefs:0x49:desc	장비	#hd8e3f66596	새김말 "짝..우리..대..걸어.."	19	144	통과	신규 번역
 accessories.h:g_AccessoryDefs:0x4A:name	장비	#h5e85f7fdf6	해골 반지	9		통과	신규 번역
 accessories.h:g_AccessoryDefs:0x4A:desc	장비	#h7be4d01b68	모두를 다스리는 황금 링!	24	144	통과	신규 번역
 accessories.h:g_AccessoryDefs:0x4B:name	장비	#hdd0885420d	레어 링	7		통과	신규 번역

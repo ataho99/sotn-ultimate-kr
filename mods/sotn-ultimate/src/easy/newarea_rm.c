@@ -49,7 +49,17 @@ static void RmForceSpecial(s32 move) {
     g_pads[0].tapped |= PAD_SQUARE;
 }
 
-void RmTick(void) {
+extern void SubFollow(void); // newarea_sub.c
+static void RmMoves(void);
+// the area's tick, every frame of play (DRA's HandlePlay; r1_easy.c in Alucard's games): first in the area
+void AreaTick(void) {
+    if (g_PlayableCharacter != PLAYER_ALUCARD) {
+        RmMoves();
+    }
+    SubFollow();
+}
+
+static void RmMoves(void) {
     Pad* p = &g_pads[0];
     s32 pr, k, sat, psp, m1, m2, face;
     ButtonComboState* cb;

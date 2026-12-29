@@ -586,7 +586,7 @@ def c1_handcoded():
         bad = {}
         for mm in pat.finditer(io.open(p, encoding="utf-8").read()):
             c = (int(mm.group(1), 16) << 8) | int(mm.group(2), 16)
-            if not (0xF040 <= c <= 0xF3FF):
+            if not (0xF000 <= c <= 0xF3FF):
                 continue
             seen("1")
             ch = INV.get(c)
@@ -1411,21 +1411,21 @@ def c5_cells():
     codes = {}
     for ch, code in MAP.items():
         codes.setdefault(code, []).append(ch)
-        if not 0xF040 <= code < 0xF040 + cells:
+        if not 0xF000 <= code < 0xF040 + cells:
             fail("5", "map %s: %s code %04X outside the %d cells" % (MAP_USED, ctext(ch), code, cells))
     for code, chs in sorted(codes.items()):
         if len(chs) > 1:
             fail("5", "map %s: cell %04X shared by %s (check_ko_glyph FAILs)" % (MAP_USED, code, "".join(chs)))
     if not ENG_BUILD_PREDICTED:
         for ch, code in sorted(ENG_BUILD.items()):
-            if not 0xF040 <= code < 0xF040 + cells:
+            if not 0xF000 <= code < 0xF040 + cells:
                 fail("5", "%s: %r -> %04X outside the %d cells" % (os.path.basename(ENG_BUILD_PATH), ch, code, cells))
         old = ENG253
         chg = [ch for ch, c in old.items() if ENG_BUILD.get(ch) != c]
         if chg:
             fail("5", "%s changes existing engtab_253 entries %s" % (os.path.basename(ENG_BUILD_PATH), "".join(chg)))
     # ARC_KO layout defines the build asserts
-    for name, val in (("KO_GLYPH_BASE", 0xF040), ("KO_ARC_SIZE", 65536), ("KO_EQUIP_BASE", 0x8009F500),
+    for name, val in (("KO_GLYPH_BASE", 0xF000), ("KO_ARC_SIZE", 65536), ("KO_EQUIP_BASE", 0x8009F500),
                       ("KO_EQUIP_SIZE", 0xB00), ("KO_SHEET2_ADDR", 0x8009F100), ("KO_PROMO_TBL_SLOTS", 112)):
         v = dra_define(dra, name)
         if v != val:
@@ -1454,7 +1454,7 @@ def c5_tables():
         b = open(pb, "rb").read()
         pn = struct.unpack("<H", b[:2])[0]
         seen("5")
-        eqc = os.path.join(REPO, "mods/sotn-ultimate/src/menu/eq_core.c")
+        eqc = os.path.join(REPO, "mods/sotn-ultimate/src/pause_menu/eq_core.c")
         pin = re.search(r"if [(]n == ([0-9]+)[)]", io.open(eqc, encoding="utf-8").read()) if os.path.exists(eqc) else None
         if len(b) != 2 + pn * 10 or len(b) > 4096 or not pin or int(pin.group(1)) != pn:
             fail("5", "8px plate: %d cells / %d B (want 2+10n <= 4096), eq_core.c pins %s" % (pn, len(b), pin and pin.group(1)))
@@ -1499,7 +1499,7 @@ def c6_paths():
         (os.path.join(REPO, "mods/sotn-ultimate/ko_assets/voice_v14/table.tsv"), "in", "voice_v14.py"),
         (os.path.join(REPO, "src/dra/gen/us/enemydefs.h"), "ext", "gen_ko_names"),
         (os.path.join(REPO, "src/dra/gen/us/equipment.h"), "ext", "gen_ko_equip"),
-        (os.path.join(REPO, "mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h"), "gen", "gen_ko_mar (gen_cen_maria)"),
+        (os.path.join(REPO, "mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h"), "gen", "gen_ko_mar (gen_cen_maria)"),
         (os.path.join(REPO, "build/us/psp_dub/dub.json"), "gen", "gen_ko_timing (psp_dub)"),
     ]
     if S is not None:

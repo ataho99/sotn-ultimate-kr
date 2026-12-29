@@ -13,7 +13,7 @@
 #define DAMAGE_FLAG_IMMUNE 0xC000
 
 #define SFX_START (0x600)
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #define SFX_LAST (0x90B)
 #else
 #define SFX_LAST (0x8E0)
@@ -45,7 +45,7 @@ typedef enum {
     MENU_DG_TIME_ATTACK,
     MENU_DG_EQUIP_SORT,
     MENU_DG_FAMILIARS,
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     MENU_PSP_EXTRA_1,
     MENU_PSP_EXTRA_2,
     MENU_PSP_EXTRA_3,
@@ -318,7 +318,7 @@ enum AluBlueprints {
     BP_SLEEP_ZZZ,
     NUM_BLUEPRINTS,
 };
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the Saturn's blueprint table (ALUCARD.PRG 0x060CCB78) goes on
 // to 128; 123-126 (and 128) spawn Saturn-only entities. 7879C.c appends
 // 123-127 after the retail ones (macros, not enum entries: the asset tool
@@ -461,7 +461,7 @@ typedef struct {
     s32 tpage;
     s32 clut;
 } RicSubwpnIconParams;
-#if defined(MOD_SATURN_MARIA) && !defined(VERSION_PSP)
+#if defined(MOD_ULTIMATE_MARIA) && TARGET != TARGET_PSP
 // Saturn port: the Richter HUD's subweapon icon table (src/dra/5F60C.c);
 // the PSP Maria's overlay points it at her own icons, cd.c resets it
 extern RicSubwpnIconParams g_ricSubwpnIcons[];
@@ -589,6 +589,13 @@ extern u32 D_800A04F8;
 extern s32 D_800A2438;
 
 extern RoomTeleport D_800A245C[];
+#if defined(PLATFORM_PSYZ) && defined(ENABLE_SATURN_STAGES)
+#define RETAIL_ROOM_TELEPORT_COUNT 131
+RoomTeleport* PC_GetRoomTeleport(int id);
+#define ROOM_TELEPORT(id) PC_GetRoomTeleport(id)
+#else
+#define ROOM_TELEPORT(id) (&D_800A245C[id])
+#endif
 extern u32 D_800A2D24;
 extern const char* D_800A83AC[];
 
@@ -597,14 +604,14 @@ extern u16 g_JosephsCloakColors[4];
 extern GfxBank** g_GfxSharedBank[];
 extern s16** D_800A3B70[18];
 extern u_long* D_800A3BB8[];
-extern Lba g_StagesLba[80];
-#if defined(MOD_SATURN)
+extern Lba g_StagesLba[];
+#if defined(MOD_ULTIMATE)
 u32 ModStageMusic(void);
 #endif
 
 extern SubweaponDef g_SubwpnDefs[13];
 // These are different on PSP since they have text that needs translating.
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern char** g_SaveAreaNamesSecondPart;
 extern char** g_SaveAreaNames;
 extern RelicDesc* g_RelicDefs;
@@ -623,16 +630,6 @@ extern const char* g_MenuStr[111];
 extern const char* g_MenuStr[110];
 #endif
 #if defined(MOD_KO)
-// Static chain: AlucardPrg -> KoGlyphs -> 0x04 (Alucard's old next,
-// kept as KO struct's next). Zero DRA text (init data only, OFF keeps 0x04).
-#define KO_ALUCARD_NEXT CdFile_KoGlyphs
-// A3: non-Alucard chain RichterPrg -> KoGlyphs -> 0x14 (cd.c sets g_LbaBinKoGlyphs.nextCdFileType per load)
-#define KO_RICHTER_NEXT CdFile_KoGlyphs
-#else
-#define KO_ALUCARD_NEXT 0x04
-#define KO_RICHTER_NEXT 0x14
-#endif
-#if defined(MOD_KO)
 // Disc: BIN/ARC_KO.BIN at the disc end shifts every post-VAB literal
 // sector +1 (layout dry-run + image TOC verified; sizes and root movies stay).
 // KO_LBA gates those literals (OFF keeps retail values). Data only.
@@ -647,27 +644,21 @@ extern const char* g_MenuStr[110];
 // file at the disc end) and cd.c's CdFile_KoGlyphs chain loads it to
 // KO_GLYPH_BLOCK_ADDR (A-gap). The 66590.c wrapper and the blob renderer
 // (MenuDrawKoHook at KO_BLOB_ADDR) both read the block.
-#define KO_GLYPH_COUNT 958 /* v14h = v14g + 6 Hangul cells F3F8..F3FD (꿀낄뎌떤앉픔, gen_ko_glyph_h.py); v14g = v14f + 1 Hangul cell F3F7 (켬, Extra settings; gen_ko_glyph_add.py GLYPH_PREV_TAG=v14f GLYPH_NO_REUSE=1); v14f = v14e + 1 Hangul cell F3F6 (gen_ko_glyph_f.py); v14e = v14d + 91 Hangul cells F3CB.. (gen_ko_glyph_e.py; 10 cells kept free below KO_POP_TEXT 0x5640 = 960 cells); v14d = v14c + 40 ASCII cells F373.. (gen_ko_glyph_lat.py d; check_ko_glyph.py fails if a cell was skipped); v14c (+16 Latin cells F360..F36F, +롯쓸됐 F370..F372); v14a: MGalmuri12 12x15 1bpp 23 B cells; 800 cells = 18400 B fit the original 23280 B block */
-#define KO_GLYPH_CELL_BYTES 23
+#define KO_GLYPH_COUNT 1022 /* 0xF000..0xF03F (v14j: more characters, ko_glyph_ext_*.bin) + the block's 958: */ /* v14h = v14g + 6 Hangul cells F3F8..F3FD (꿀낄뎌떤앉픔, gen_ko_glyph_h.py); v14g = v14f + 1 Hangul cell F3F7 (켬, Extra settings; gen_ko_glyph_add.py GLYPH_PREV_TAG=v14f GLYPH_NO_REUSE=1); v14f = v14e + 1 Hangul cell F3F6 (gen_ko_glyph_f.py); v14e = v14d + 91 Hangul cells F3CB.. (gen_ko_glyph_e.py; 10 cells kept free below KO_POP_TEXT 0x5640 = 960 cells); v14d = v14c + 40 ASCII cells F373.. (gen_ko_glyph_lat.py d; check_ko_glyph.py fails if a cell was skipped); v14c (+16 Latin cells F360..F36F, +롯쓸됐 F370..F372); v14a: MGalmuri12 12x15 1bpp 23 B cells; 800 cells = 18400 B fit the original 23280 B block */
+#define KO_GLYPH_CELL_BYTES 16 // (the font tools keep 23 B cells; tools/ko_glyph_cell16.py packs them)
 #define KO_GLYPH_12COL 1 /* MGalmuri12 "an na" 12-col 23 B direct path + a (kind0) */
 /* cutscene 1-byte promotion table: 112 x u16 (byte 0x80+i -> glyph code), in the
  * ARC_KO zero gap after the engtab (0x8009EFBC..0x8009F500, loaded with the ARC). Read directly by
  * the cutscene render hooks in src/st/*; gen_ko_promo.py writes ko_promo_tbl.bin. */
-#define KO_PROMO_TBL_ADDR 0x8009F000
+#define KO_PROMO_TBL_ADDR 0x801F00DC
 #define KO_PROMO_TBL_SLOTS 112
-#define KO_GLYPH_BASE 0xF040
-#define KO_GLYPH_BLOCK_ADDR 0x80099000
-// Blob: MenuDrawKoHook entry, fixed 768B slot (text + zero pad).
-#define KO_BLOB_ADDR 0x8009EAF0
-#define KO_BLOB_SLOT 896
-// Status-box strings: 0xFF00-terminated KO bytes baked into ARC_KO.BIN
-// right after the blob slot (ko_blob.c KO_STR_9x, order asserted by build).
-#define KO_STR_BASE 0x8009EE70
-#define KO_STR_92 ((const char*)0x8009EE70) // 장비 (6B)
-#define KO_STR_93 ((const char*)0x8009EE76) // 10p term (6B)
-#define KO_STR_94 ((const char*)0x8009EE7C) // 10p term (8B)
-#define KO_STR_95 ((const char*)0x8009EE84) // 10p term (6B)
-#define KO_STR_96 ((const char*)0x8009EE8A) // 사역마 (8B)
+#define KO_GLYPH_BASE 0xF000
+// v1.6: the glyph banks (66590.c KoCell; tools/ko_glyph_banks.py makes them). Addresses: mod/korean.h
+#define KO_BANK_MAGIC 0x474B
+#define KO_BANK_PLAY ((u16*)KO_AREA_PLAY)
+#define KO_BANK_TBL ((u16*)KO_AREA_BANKTBL)
+#define KO_BANK_STAGES 0x4B
+#define KO_BANK_MENU ((u16*)MOD_KIT_BANK) // (only while the menu is open: 66590.c KoCell)
 // ko_sheet: 12x16 sheet tables in the ARC_KO strings slot, appended
 // after the 34B box strings (offsets asserted by build_ko_trial.sh).
 // Upload list 37B + 9 index strings 30B = 67B; FLAG at +98 stays clear.
@@ -676,84 +667,49 @@ extern const char* g_MenuStr[110];
 // FLAG 0x8009EEF4 stays clear (16B gap).
 // RIGHT/LEFT hand-slot labels (오른손/왼손) appended; SEL/OV/EPOCH
 // dirty state moves +8 (EED8/DC/E0).
-#define KO_SHEET_UPLOAD ((const char*)0x8009EE94)
-#define KO_SHEET_EQUIP ((const char*)0x8009EEB9)
-#define KO_SHEET_SKILL ((const char*)0x8009EEBC)
-#define KO_SHEET_MAGIC ((const char*)0x8009EEBF)
-#define KO_SHEET_SYSTEM ((const char*)0x8009EEC3)
-#define KO_SHEET_FAMILIAR ((const char*)0x8009EEC6)
+#define KO_SHEET_UPLOAD ((const char*)MOD_KIT_SHEET + 0x0)
+#define KO_SHEET_EQUIP ((const char*)MOD_KIT_SHEET + 0x25)
+#define KO_SHEET_SKILL ((const char*)MOD_KIT_SHEET + 0x28)
+#define KO_SHEET_MAGIC ((const char*)MOD_KIT_SHEET + 0x2B)
+#define KO_SHEET_SYSTEM ((const char*)MOD_KIT_SHEET + 0x2F)
+#define KO_SHEET_FAMILIAR ((const char*)MOD_KIT_SHEET + 0x32)
 /* Big labels moved to the ARC zero gap behind the engtab (gen_ko_sheet2.py, ko_sheet2.bin
  * at ARC offset 0x6100 = 0x8009F100): UPLOAD2 now carries 12 glyphs (cells 0x10..0x1B),
  * ATK/DEF got 력, and HEAD/BODY/CLOAK/OTHER are new 12px labels (retail slot names Head/Body/
  * Cloak/Other were 8px English). The old strings at 0x8009EECA/EECD stay unused. */
-#define KO_SHEET_ATK ((const char*)0x8009F11C)
-#define KO_SHEET_DEF ((const char*)0x8009F120)
-#define KO_SHEET_HEAD ((const char*)0x8009F124)
-#define KO_SHEET_BODY ((const char*)0x8009F128)
-#define KO_SHEET_CLOAK ((const char*)0x8009F12C)
-#define KO_SHEET_OTHER ((const char*)0x8009F130)
-#define KO_SHEET_HOLDER ((const char*)0x8009F134)
-#define KO_SHEET2_ADDR 0x8009F100
+#define KO_SHEET_ATK ((const char*)MOD_KIT_SHEET2 + 0x1C)
+#define KO_SHEET_DEF ((const char*)MOD_KIT_SHEET2 + 0x20)
+#define KO_SHEET_HEAD ((const char*)MOD_KIT_SHEET2 + 0x24)
+#define KO_SHEET_BODY ((const char*)MOD_KIT_SHEET2 + 0x28)
+#define KO_SHEET_CLOAK ((const char*)MOD_KIT_SHEET2 + 0x2C)
+#define KO_SHEET_OTHER ((const char*)MOD_KIT_SHEET2 + 0x30)
+#define KO_SHEET_HOLDER ((const char*)MOD_KIT_SHEET2 + 0x34)
 /* menu titles g_MenuStr[97]/[98] (gen_ko_sheet2.py fixed 8 B slots, asserted there) + the upload list
  * of their glyphs that are not on the sheet yet: sheet row 1 of tpage 7 (indexes 0x30..), uploaded with
  * func_800F98AC(KO_SHEET_UPLOAD3, 0x101) at menu open (PSP uses the same row for its fourth list) */
-#define KO_SHEET_FAMLIST ((const char*)0x8009F138)
-#define KO_SHEET_SPECIAL ((const char*)0x8009F140)
-#define KO_SHEET_UPLOAD3 ((const char*)0x8009F148)
-#define KO_POP_TEXT 0x8009E640 /* Resident KO_PopupText(str, leftAlign) (eq_popt.c, <= 0x4B0 B) in the glyph block slot behind the last possible cell (960 x 23 B = 0x5640): the stage overlays only call it */
-#define KO_POP_GLYPH 0x8009F280 /* Resident KO_PopGlyph(code, n) (eq_pop.c, <= 0x80 B) for the pickup popup Hangul; ARC zero gap behind the advance table */
-#define KO_FIELD_BASE 0x8009F300 /* Stage message-box labels (gen_ko_fieldmsg.py ko_field.bin, 4 x 0x80) in the ARC zero gap behind KO_POP_GLYPH; 0x8009F300..F4FF is unused (KO_SCRATCH is dead) */
-#define KO_FONT8_ADV_ADDR 0x8009F200 /* 96 B, per sheet cell index: pen advance of the re-baked ASCII cells (ink width + 2), 0 = other cell (advance 8, no offset); gen_ko_font8.py ko_font8_adv.bin */
-#define KO_SHEET_RIGHT ((const char*)0x8009EED0)
-#define KO_SHEET_LEFT ((const char*)0x8009EED4)
-#define KO_SHEET_UPLOAD2 ((const char*)0x8009F100) /* Glyphs 14-17 re-uploaded to tpage 7 row 0 (cells 0x10-0x13), call y=0x100 */
-// ko_equipreloc: equipment-name tail. 3 fixed entries (plain jal
-// from DRA, same cost as ordinary calls) + core. Loaded as the tail of
-// ARC_KO.BIN (cd.c CdFile_KoGlyphs chain). DRA keeps no KO code/BSS.
-// Dirty state lives at A-gap absolute (zero gap 9EED8~9EEF4, like FLAG).
-#define KO_EQUIP_BASE 0x8009F500
-#define KO_EQUIP_SIZE 0xB00 // 2816B; entries + core + load end <= 0x800A0000
-#define KO_EQUIP_SEL 0x8009F500 // 0x40 slot (entry must be first function)
-#define KO_EQUIP_OV 0x8009F540 // 0x40 slot
-#define KO_EQUIP_ENTER 0x8009F580 // 0x80 slot
-#define KO_EQUIP_CORE 0x8009F600 // 0xA00 slot (core end + load <= 0x800A0000)
-#define KO_EQUIP_LOAD 0x8009FF40 // 0xC0 slot (menu-open bundle loader ends 0x8009FFE0)
-#define KO_EQUIP_NAMES 0x8009FECC // kept (unused by ko_equip_jp; build asserts)
-#define KO_JP_BUNDLE_BASE 0x801F0000 // KR hanpae name-block address
-#define KO_JP_BUNDLE_LBA 0x4928F // 2-pass wired (OFF_BIN_KO_JP, disc end)
-#define KO_JP_BUNDLE_SECTORS 1 // 1669B
-#define KO_8P_BASE 0x801F2000 // 8px block RAM base (boot-loaded)
-#define KO_8P_SECTORS 2 // 2832B
-#define KO_ARC_SECTORS 14 // glyph-area sectors inside ARC_KO.BIN (blocks 0-13)
-#define KO_EQ_SELSIG_ADDR 0x8009EED8
-#define KO_EQ_OVSIG_ADDR 0x8009EEDC
-#define KO_EQ_EPOCH_ADDR 0x8009EEE0
-// Scratch: 16 ring buffers of one 12x16/2 strip (96B each,
-// KO_SCRATCH_ADDR + (idx & 15) * 0x60 = EF00~F4FF). EF00~EFF7 reuses the
-// removed 10q DIAG area; F000~F4FF is past ARC_KO.BIN in the A-gap remainder
-// (write-before-read, never loaded from disc). FLAG/TMR/IDX below stay;
-// EF00~F4FF is scratch; F500~A0000 is the ko_equip tail (DRA starts at
-// 0x800A0000).
-#define KO_SCRATCH_N 16
-#define KO_SCRATCH_ADDR 0x8009EF00
-// Runtime switch (default 1=on, 0=bypass) + per-frame slot ring
-// state (timer/id), in the ARC_KO pad (zeros on disc, flag set by build).
-#define KO_FLAG_ADDR 0x8009EEF4
-#define KO_SLOT_TMR 0x8009EEF8
-#define KO_SLOT_IDX 0x8009EEFC
-// ARC_KO.BIN content bytes (17 full sectors =
-// glyphs + blob slot + strings slot + gap + ko_equip tail + JP bundle 1 +
-// 8px block 2, zero-padded). Multiple of 2048 so the loader callback copies
-// a fixed CD_BLOCK_LEN per block.
-#define KO_ARC_SIZE 65536 // glyph area 28672 + bundle 2048 + 8px 4096 + the new resident area's 11 sectors 22528 (28 sectors; block 17 lands at 0x801F3000, then every 0x800 up to block 27 at 0x801F8000; 3877: was 8 sectors / 51200, the field voice subtitles outgrew 16384)
+#define KO_SHEET_FAMLIST ((const char*)MOD_KIT_SHEET2 + 0x38)
+#define KO_SHEET_SPECIAL ((const char*)MOD_KIT_SHEET2 + 0x40)
+#define KO_SHEET_UPLOAD3 ((const char*)MOD_KIT_SHEET2 + 0x48)
+#define KO_POP_TEXT 0x801F0468 /* Resident KO_PopupText(str, leftAlign) (eq_popt.c, <= 0x4B0 B) in the glyph block slot behind the last possible cell (960 x 23 B = 0x5640): the stage overlays only call it */
+#define KO_POP_GLYPH 0x801F0400 /* Resident KO_PopGlyph(code, n) (eq_pop.c, <= 0x80 B) for the pickup popup Hangul; ARC zero gap behind the advance table */
+#define KO_FIELD_BASE KO_AREA_FIELD
+#define KO_FONT8_ADV_ADDR 0x801F01BC /* 96 B, per sheet cell index: pen advance of the re-baked ASCII cells (ink width + 2), 0 = other cell (advance 8, no offset); gen_ko_font8.py ko_font8_adv.bin */
+#define KO_SHEET_RIGHT ((const char*)MOD_KIT_SHEET + 0x3C)
+#define KO_SHEET_LEFT ((const char*)MOD_KIT_SHEET + 0x40)
+#define KO_SHEET_UPLOAD2 ((const char*)MOD_KIT_SHEET2)
+#define KO_8P_BASE KO_AREA_8P
+#define KO_EQ_SELSIG_ADDR (g_Pix[1] + 0x5BF0) // (the menu kit: ko_equip.h KO_KIT_STATE)
+#define KO_EQ_OVSIG_ADDR (g_Pix[1] + 0x5BF4) // (the menu kit: ko_equip.h KO_KIT_STATE)
+#define KO_SYS_ROWS_ADDR (g_Pix[1] + 0x5BFC) // (the System list's rows now: sysopt.c ModSysOptBox)
+#define KO_EQ_EPOCH_ADDR (g_Pix[1] + 0x5BF8) // (the menu kit: ko_equip.h KO_KIT_STATE)
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 extern EnemyDef g_EnemyDefs[426];
 #else
 extern EnemyDef g_EnemyDefs[400];
 #endif
 extern Accessory g_AccessoryDefs[90];
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 extern Equipment g_EquipDefs[MOD_NUM_EQUIP_DEFS];
 #else
 extern Equipment g_EquipDefs[217];
@@ -777,7 +733,7 @@ extern Point16 g_SensorsCeiling[];
 extern Point16 g_SensorsFloor[];
 extern Point16 g_SensorsWall[];
 
-#if !defined(VERSION_US)
+#if VERSION < VER_US || TARGET == TARGET_PSP
 extern s32 D_800ACEDC_hd;
 #define TRANSFORM_LOCKOUT_TIMER D_800ACEDC_hd
 #else
@@ -794,42 +750,8 @@ extern unionD_800ACFB4 D_800ACFB4[];
 extern s16* D_800CF324[];
 extern s16* D_800CFE48[];
 extern PfnEntityUpdate D_800AD0C4[];
-extern s16 D_800AD54C[6];
-extern s32 D_800AD558[6];
-extern s16 D_800AD570[6];
-extern AnimationFrame D_800AD57C[25];
-extern u8 D_800AD5E0[14];
-extern u8 D_800AD5F0[10];
-extern AnimationFrame D_800AD5FC[];
-extern s32 D_800AD630[];
-extern s16 D_800AD670[42][10];
-extern s16 D_800AD9B8[24][5];
-extern AnimationFrame D_800ADBD4[];
-extern AnimationFrame D_800ADC10[];
-extern AnimationFrame D_800ADC44[];
-extern u16 D_800ADC7C[2];
-extern Point16* D_800ADCC8[];
-extern s16 D_800ADDE8[][6];
-extern u8 D_800AE120[];
+extern AnimationFrame D_800AD57C[];
 extern RECT D_800AE130;
-extern RECT D_800AE138;
-extern u8 D_800AE140[][8];
-extern Unkstruct_800AE180 D_800AE180[];
-extern s16 D_800AE190[];
-extern s16 D_800AE1B0[];
-extern s16 D_800AE1F0[];
-extern u32 D_800AE230[8];
-extern u32 D_800AE250[8];
-extern s32 D_800AE270;
-extern s32 D_800AE274;
-extern s32 D_800AE278;
-extern s32 D_800AE27C;
-extern s32 D_800AE280;
-extern s32 D_800AE284;
-extern s32 D_800AE288;
-extern s32 D_800AE28C;
-extern s32 D_800AE290;
-extern AnimationFrame D_800AE294[];
 extern AnimationFrame D_800AFC50[];
 extern AnimationFrame D_800AFDA4[];
 extern RECT c_backbufferClear;
@@ -860,28 +782,9 @@ extern s32 D_800BD1C4;
 extern s32 g_VabAddrs[6];
 extern s8* g_SfxScripts[172];
 extern u8* D_800C52F8[];
-extern const char D_800DB524[];
-extern const char a0104x04x;
-extern const char a2304x04x;
-extern const char aBlue;
-extern const char aDr03x;
-extern const char aEff03x;
-extern const char aEnv03x;
-extern const char aG403x;
-extern const char aGreen;
-extern const char aGt303x;
-extern const char aGt403x;
-extern const char aHalfOff;
-extern const char aHalfOn;
-extern const char aLine03x;
-extern const char aRed;
-extern const char aRgb02x02x02x;
-extern const char aSp03x;
-extern const char aSp1603x;
-extern const char aTile03x;
 extern Unkstruct_800BF554 g_SfxData[];
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the third hand (mods/sotn-ultimate/src/items/mod_holder.h, in
 // 7879C.c)
 #define MOD_E_HOLDER_FOOD 68 // g_DraEntityTbl: EntityModHolderFood
@@ -891,16 +794,6 @@ s32 ModHolderOn(void); // MOD_HOLDER_ON() as a call (menu.c size)
 s32 ModHolderUse(void);
 void EntityModHolderFood(Entity* self);
 #endif
-
-extern char* aLightTimer02x;
-extern SVECTOR D_800E2024;
-extern SVECTOR D_800E202C;
-extern helper_8012F178 D_800B08CC[6];
-extern s32 D_800B0914;
-extern s32 D_800B0918;
-extern s32 D_800B091C;
-extern s32 D_800B0920;
-
 void func_801072DC(Primitive* prim);
 void InitializePads(void);
 void ReadPads(void);
@@ -940,6 +833,9 @@ void resetMapTileOnCastleBlueprint(s32, s32);
 void paintMapTileOnCastleBlueprint(s32, s32, s32);
 void RevealSecretPassageOnMap(s32, s32, s32);
 void func_800F2120(void);
+#if VERSION == VER_USPROTO
+void DrawE3Banner(void);
+#endif
 void CalcDefense(void);
 bool IsAlucart(void);
 void make_all(void);
@@ -999,6 +895,7 @@ void func_8010E570(s32);
 void func_8010E83C(bool);
 void DoGravityJump(void);
 bool WolfFormFinished(void);
+bool IsWolfTouchingFloor(void);
 bool StatusPause(s32 arg0);
 s32 func_801104D0();
 bool CheckGravityBootsInput(void);
@@ -1128,14 +1025,14 @@ s16 func_80110394(void);
 int MemcardDetectSave(s32 nPort, u8* expectedSaveName, s32 block);
 #endif
 
-#if defined(MOD_SATURN) && defined(VERSION_US) && !defined(MOD_ULTIMATE_DEBUG)
+#if defined(MOD_ULTIMATE) && VERSION == VER_US && !defined(MOD_ULTIMATE_DEBUG)
 // Saturn port: US never calls FntFlush (only HD and the mod's debug build
 // do), so DRA's FntPrint debug lines never reach the screen. Dropped for
 // room (MOD_DRA_PAD): the PSP dub toggle's voice table (sound.c)
 #define FntPrint(...) ((void)0)
 #endif
 
-#if defined(MOD_SATURN) && defined(VERSION_US)
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
 // Saturn port: DRA code the US disc build can never run is dropped to free
 // room for the mod (MOD_DRA_PAD). Each removal says why it is dead. No
 // overlay calls DRA's code directly

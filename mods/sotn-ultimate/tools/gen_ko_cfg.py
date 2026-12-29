@@ -21,9 +21,9 @@ TSV = WK + "번역/번역_설정화면.tsv"
 P4 = WK + "P4시험/"
 REPO = os.environ.get("SOTN_KR", os.getcwd())
 OUT = os.path.join(REPO, "src/dra/gen/us/ko_cfg_str.h")
-# the Extra settings popup (rows "xset:" of the same table; mods/sotn-ultimate/src/menu/sysopt.c, BIN/ARC_F2.BIN):
+# the Extra settings popup (rows "xset:" of the same table; mods/sotn-ultimate/src/pause_menu/sysopt.c, BIN/ARC_F2.BIN):
 # same encodings, written apart so ko_cfg_str.h (DRA) keeps its bytes
-OUT_XSET = os.path.join(REPO, "mods/sotn-ultimate/src/menu/sysopt_ko_str.h")
+OUT_XSET = os.path.join(REPO, "mods/sotn-ultimate/src/pause_menu/sysopt_ko_str.h")
 
 
 def rd(path):
@@ -66,7 +66,7 @@ def info_bytes(ch, key, mp):
 
 def main():
     mp = rd(P4 + FP.P["map_name"])
-    pb = open(P4 + "ko_8p_block_251.bin", "rb").read()
+    pb = open(P4 + __import__("ko_font_profile").PLATE, "rb").read()
     pn = struct.unpack("<H", pb[:2])[0]
     plate = set(struct.unpack("<%dH" % pn, pb[2:2 + pn * 2]))
     rows = [l.rstrip(chr(10)).split(chr(9)) for l in io.open(TSV, encoding="utf-8")][1:]

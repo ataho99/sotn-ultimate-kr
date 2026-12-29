@@ -38,7 +38,7 @@ void BottomCornerText(u8* str, u8 leftAlign) {
             }
         }
         *chIdx++ = ch;
-#if defined(VERSION_US) && !defined(VERSION_BETA)
+#if REGION != REGION_JP
         if (ch) {
             xPos++;
         }
@@ -98,7 +98,7 @@ void BottomCornerText(u8* str, u8 leftAlign) {
         prim->g0 = prim->g1 = 0x5F;
     }
 
-#if !defined(VERSION_US) || defined(VERSION_BETA)
+#if REGION == REGION_JP
     textWidth <<= 3;
 #endif
 
@@ -178,7 +178,18 @@ void BottomCornerText(u8* str, u8 leftAlign) {
             prim->y0 = 0xD4;
             prim = prim->next;
         }
-#if !defined(VERSION_US) || defined(VERSION_BETA)
+#if REGION != REGION_JP
+#ifdef MOD_KO
+        kA = KO_POP_LOOK(ch);
+        xPos2 += kA ? KO_NAME_ADV(kA) : KO_NAME_SP;
+#else
+        if (ch) {
+            xPos2 += 8;
+        } else {
+            xPos2 += 4;
+        }
+#endif
+#else
         ch = *chIdx++;
         if (ch) {
             prim->tpage = 0x1E;
@@ -197,17 +208,6 @@ void BottomCornerText(u8* str, u8 leftAlign) {
         } else {
             xPos2 += 8;
         }
-#else
-#ifdef MOD_KO
-        kA = KO_POP_LOOK(ch);
-        xPos2 += kA ? KO_NAME_ADV(kA) : KO_NAME_SP;
-#else
-        if (ch) {
-            xPos2 += 8;
-        } else {
-            xPos2 += 4;
-        }
-#endif
 #endif
     }
     g_unkGraphicsStruct.BottomCornerTextTimer = 0x130;
