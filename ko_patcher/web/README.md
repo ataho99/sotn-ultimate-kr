@@ -32,4 +32,4 @@
 `REJECT 없음` · `REJECT 지문다름` · `REJECT 적용실패` · `REJECT 불일치` · (그 밖의 오류) `REJECT 오류`
 
 ## 합격 기준
-크롬(헤드리스)에서 깨끗한 재료 → 출력 sha1 == `d71771a5ecdbd6b37960c0c372d35dbf617d0a17` (668,170,272 B). 출력 이름은 `SOTN_Ultimate_v1.6_KR_v0.9.6.bin/.cue`. 종단 시험 결과: sha1 일치.
+크롬(헤드리스)에서 깨끗한 재료 → 출력 sha1 == `5ec98280477296a7f2c6cfcefc94d1ce6fa25181` (668,612,448 B). 출력 이름은 `SOTN_Ultimate_v1.6_KR_v0.9.6a.bin/.cue`. 종단 시험 결과: sha1 일치.
