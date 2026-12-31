@@ -142,7 +142,7 @@ s32 ModRicMoves(s32 checks, const ModRicApi* api) {
         g_Player.unk44 &= ~4; // (nor the retail backflip after it)
         return 1;
     }
-    if (g_Player.padTapped & PAD_L1) {
+    if (g_Player.padTapped & PAD_R2) { // (L1 in his mod: here the high jump)
         g_RicAir |= AIR_FLY;
         RicSetSoulFly(api);
         return 1;
@@ -231,50 +231,59 @@ void ModCharTrail(void) {
 #define S_HIGHJUMP 8
 #define S_RUN 25
 extern ButtonComboState O1_g_RicComboButtons[2]; // (his: [1] the high jump's command)
-static u8 g_RicNoCrash __attribute__((section(".data"))) = 0; // 1: this TRIANGLE came with UP: never the item crash, while it is held
+static u16 g_RicRaw __attribute__((section(".data"))) = 0xFFFF; // the buttons last frame, before this file's changes
 
-// UP held + TRIANGLE: his high jump, as Alucard's (src/dra/6FDF8.c), standing, walking, running, crouching and at any point of a jump
-// or a fall. His own command check starts it: the command is put in its last state and its CROSS comes this frame. Where he cannot jump
-// (a low ceiling, an attack) that TRIANGLE does nothing. Every high jump gives the second jump back
-static void RicUpHighJump(void) {
+// The Korean build's buttons for him, whatever the balance: TRIANGLE the blade dash, L1 the high jump, R1 the item crash, R2 the
+// Soul Fly (Ultimate: ModRicMoves). His own code still reads TRIANGLE as the crash, so R1 is handed over as it. The two moves start
+// from his own command checks: the command is put in its last state and its button comes this frame; the commands themselves stay.
+// Standing, walking, running, crouching and at any point of a jump or a fall; where he cannot, the button does nothing.
+#define RIC_KEYS (PAD_TRIANGLE | PAD_L1 | PAD_R1)
+static void RicPad(void) {
     Pad* p = &g_pads[0];
     s32 step = PLAYER.step;
+    u16 raw = p->pressed;
+    u16 tap = raw & ~g_RicRaw;
+    s32 k;
 
-    if (step == S_HIGHJUMP) {
+    g_RicRaw = raw;
+    // (his set-up from before these buttons: its actions meant other things)
+    if (g_PlayableCharacter == PLAYER_RICHTER && MOD_PAD_WORD(0) && !(MOD_PAD_WORD(0) & MOD_PAD_RIC_NEW)) {
+        MOD_PAD_WORD(0) = 0;
+    }
+    p->pressed = raw & ~RIC_KEYS;
+    p->tapped &= ~RIC_KEYS;
+    if (raw & PAD_R1) {
+        p->pressed |= PAD_TRIANGLE;
+    }
+    if (tap & PAD_R1) {
+        p->tapped |= PAD_TRIANGLE;
+    }
+    // every high jump gives the second jump back
+    if (step == S_HIGHJUMP && !MOD_PS1_BALANCE()) {
         g_Player.unk44 = 0;
         g_RicAir = (g_RicAir & (AIR_KICK | AIR_KICKED)) ? AIR_KICKED : 0;
     }
-    if (!(p->pressed & PAD_TRIANGLE)) {
-        g_RicNoCrash = 0;
-        return;
-    }
-    if (!(p->pressed & PAD_UP) || !(p->tapped & PAD_TRIANGLE)) {
-        if (g_RicNoCrash) {
-            p->pressed &= ~PAD_TRIANGLE;
-        }
-        return;
-    }
-    g_RicNoCrash = 1;
-    p->pressed &= ~PAD_TRIANGLE;
-    if (step == S_HIGHJUMP || g_Player.unk46 || g_Player.unk72 || g_Player.demo_timer) {
+    k = (tap & PAD_L1) ? 1 : (tap & PAD_TRIANGLE) ? 0 : -1;
+    if (k < 0 || g_Player.unk46 || g_Player.unk72 || g_Player.demo_timer) {
         return;
     }
     if (step == S_JUMP || step == S_FALL) {
-        PLAYER.step = S_FALL; // (the check takes no rising jump, no walk, no run)
+        PLAYER.step = S_FALL; // (the high jump's check takes no rising jump)
     } else if (step <= S_CROUCH || step == S_RUN) {
-        PLAYER.step = S_STAND;
+        PLAYER.step = S_STAND; // (nor a walk, nor either a run)
     } else {
         return;
     }
-    O1_g_RicComboButtons[1].buttonsCorrect = 2;
-    O1_g_RicComboButtons[1].timer = 16;
-    g_Player.padPressed &= ~PAD_CROSS; // (held from the jump: a new press all the same)
-    p->pressed |= PAD_CROSS;
+    O1_g_RicComboButtons[k].buttonsCorrect = k ? 2 : 3;
+    O1_g_RicComboButtons[k].timer = 16;
+    k = k ? PAD_CROSS : PAD_SQUARE;
+    g_Player.padPressed &= ~k; // (held already: a new press all the same)
+    p->pressed |= k;
 }
 
 void ModRicGroundKick(void) {
-    if (!MOD_PS1_BALANCE()) {
-        RicUpHighJump();
+    if (g_GameState == Game_Play && g_GameEngineStep == Engine_Normal) {
+        RicPad();
     }
     if (!g_RicGroundKick) {
         return;

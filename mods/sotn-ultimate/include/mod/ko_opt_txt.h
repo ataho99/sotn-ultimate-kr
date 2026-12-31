@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SOTN Ultimate (Korean build): v1.6's new menu words in 8px Hangul, in the resident pack (KO_AREA_OPT; tools/build_ko_area.py)
-#define KO_8P_COUNT 422 // the 8px glyphs of the plate (tools/ko_font_profile.py PLATE)
+#define KO_8P_COUNT 423 // the 8px glyphs of the plate (tools/ko_font_profile.py PLATE)
 #define KO_T_SYS_VOICES ((const char*)0x801F6E80) // 음성
 #define KO_T_SYS_MAP ((const char*)0x801F6E86) // 작은 지도
 #define KO_T_SYS_MUSIC ((const char*)0x801F6E91) // 음악

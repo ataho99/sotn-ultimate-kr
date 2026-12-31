@@ -112,5 +112,7 @@ typedef struct {
 #define MOD_PAD_CHAR()                                                         \
     (g_PlayableCharacter == PLAYER_RICHTER ? 0 : MOD_MARIA_PSP() ? 1 : 2)
 #define MOD_PAD_WORD(c) (g_Settings.timeAttackRecords[28 + (c)])
+// Richter's word made with his new buttons (ric_moves.c RicPad; bits 0-23 are the actions)
+#define MOD_PAD_RIC_NEW 0x1000000
 #define MOD_CHARMENU_BLOB ((ModCharMenuBlob*)g_Pix[1])
 #define MOD_CHARMENU_OK() (MOD_CHARMENU_BLOB->magic == MOD_CHARMENU_MAGIC)

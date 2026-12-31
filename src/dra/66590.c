@@ -415,9 +415,16 @@ static u8* KoCell(u16 code) {
         r = KoFind(KO_BANK_MENU, code);
     }
     if (!r) {
-        r = KoFind((u16*)(0x80180000 + (g_StageId < KO_BANK_STAGES ? KO_BANK_TBL[g_StageId] * 8 : 0)), code);
+        u16* b = (u16*)(0x80180000 + (g_StageId < KO_BANK_STAGES ? KO_BANK_TBL[g_StageId] * 8 : 0));
+
+        r = KoFind(b, code);
+        // (the characters any stage may need are in every stage's file, not in the resident pack: their place is just before
+        // its own bank; KoFind checks the mark there)
+        if (!r) {
+            r = KoFind((u16*)(0x80180000 + b[-1] * 8), code);
+        }
     }
-    return r ? r : (u8*)(KO_BANK_PLAY + 2 + KO_BANK_PLAY[1]); // (its first cell, code 0: the box)
+    return r ? r : KoFind(KO_BANK_PLAY, 0); // (its first cell, code 0: the box)
 }
 #endif
 

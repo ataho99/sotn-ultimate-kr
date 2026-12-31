@@ -10,7 +10,6 @@
 //     R1 + square Guardian Knuckle, + cross High Jump, + circle Subweapon, + triangle Four Beasts;  R2 + square Genbu, + cross Byakko, + circle Seiryuu, + triangle Suzaku
 #include <game.h>
 
-extern ButtonComboState O1_g_RicComboButtons[2]; // Richter: [0] blade dash, [1] high jump
 extern ButtonComboState O2_g_RicComboButtons[2]; // Saturn Maria: [1] high jump
 extern ButtonComboState O3_g_MarComboButtons[2]; // PSP Maria: [0] blade dash, [1] high jump
 typedef struct {
@@ -64,6 +63,9 @@ static void RmMoves(void) {
     s32 pr, k, sat, psp, m1, m2, face;
     ButtonComboState* cb;
 
+    if (g_PlayableCharacter == PLAYER_RICHTER) {
+        return; // (his buttons: src/characters/richter/ric_moves.c RicPad)
+    }
     pr = p->pressed & ~MOD_EASY_R1; // (a real L3 is not R1)
     sat = g_PlayableCharacter == PLAYER_MARIA && !MOD_MARIA_PSP();
     psp = g_PlayableCharacter == PLAYER_MARIA && MOD_MARIA_PSP();
@@ -109,13 +111,13 @@ static void RmMoves(void) {
         return;
     }
     if (k == 2) { // high jump: the command's last state, the cross due
-        cb = sat ? O2_g_RicComboButtons : (psp ? O3_g_MarComboButtons : O1_g_RicComboButtons);
+        cb = sat ? O2_g_RicComboButtons : O3_g_MarComboButtons;
         cb[1].buttonsCorrect = 2;
         cb[1].timer = 16;
         p->pressed |= PAD_CROSS;
         p->tapped |= PAD_CROSS;
     } else if (k == 1) { // blade dash: the last state, the square due
-        cb = psp ? O3_g_MarComboButtons : O1_g_RicComboButtons;
+        cb = O3_g_MarComboButtons;
         cb[0].buttonsCorrect = 3;
         cb[0].timer = 20;
         p->pressed |= PAD_SQUARE;

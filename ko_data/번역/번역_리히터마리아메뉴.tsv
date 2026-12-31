@@ -23,6 +23,10 @@ cm:l_dashl	메뉴(8px)	Dash left	－	왼 대시	버튼 설정+PSP마리아 기�
 cm:l_shot	메뉴(8px)	Shot	－	발사	버튼 설정
 cm:l_kick	메뉴(8px)	Kick	－	발차기	버튼 설정
 cm:l_backdash	메뉴(8px)	Backdash	－	후방 대시	버튼 설정+새턴마리아 격투기
+cm:l_blade	메뉴(8px)	Blade dash	－	블레이드 대시	버튼 설정(리히터)
+cm:l_high	메뉴(8px)	High jump	－	하이점프	버튼 설정(리히터)
+cm:l_spin	메뉴(8px)	Spin kick	－	돌려차기	버튼 설정(리히터)
+cm:l_sfly	메뉴(8px)	Soul fly	－	소울 플라이	버튼 설정(리히터)
 cm:cn_dashr	설명줄(12px)	Dash right	－	오른쪽 대시	커맨드 목록 이름(PSP마리아)
 cm:cn_dashl	설명줄(12px)	Dash left	－	왼쪽 대시	커맨드 목록 이름(PSP마리아)
 cm:cn_backdash	설명줄(12px)	Backdash	－	후방 대시	커맨드 목록 이름(새턴마리아)

@@ -65,7 +65,7 @@ def main():
         t = c[c.index("static const CmdRow %s[] = {" % nm):]
         t = t[:t.index("};")]
         rows.append(len(re.findall(r"^    \{", t, re.M)) + (crash if "RIC_CRASH_ROWS" in t else 0))
-    t = c[c.index("g_KoCmdName[4][17] = {") + 22:]
+    t = c[c.index("g_KoCmdName[4][19] = {") + 22:]
     ko = [len(x.split(",")) for x in re.findall(r"\{([^{}]*)\}", t[:t.index("};")])]
     assert ko == rows, ("the commands' Korean names do not follow the list", ko, rows)
     print("charmenu_ko_str.h: %d 8px labels, %d info-bar strings" % (n8, n12))

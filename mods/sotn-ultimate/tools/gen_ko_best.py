@@ -79,10 +79,10 @@ def main():
     def bank(p):
         b = open("build/us/mod/kobank/" + p, "rb").read()
         return set(struct.unpack_from("<%dH" % struct.unpack_from("<H", b, 2)[0], b, 4))
-    miss = {c for c in use if 0xF000 <= c <= 0xF3FF} - bank("play.bin") - bank("menu.bin")
+    miss = {c for c in use if 0xF000 <= c <= 0xF3FF} - bank("play.bin") - bank("menu.bin") - bank("common.bin")
     raw = open(P4 + "ko_glyph_ext_v14j.bin", "rb").read() + open(P4 + FP.P["blk_name"], "rb").read()
     cells = b"".join(B.C16.enc16(B.C16.dec23(raw[k * 23:k * 23 + 23])) for k in range(len(raw) // 23))
-    bk = B.bank(miss, cells)
+    bk = bytes(8) + B.bank(miss, cells)  # (8 bytes: bestiary.c BestLoad)
     bk += b"\0" * (-len(bk) % 2)
     o = "// gen_ko_best.py (do not edit)\n"
     o += "static const u16 g_BestAuxCode[%d] = {%s};\n" % (len(aux), ", ".join("0x%04X" % c for c in aux))

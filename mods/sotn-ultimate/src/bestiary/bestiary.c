@@ -423,7 +423,9 @@ static void BestLoad(s32 e) {
     u16* tb = (u16*)KO_AREA_BANKTBL + g_StageId;
     u16 old = *tb;
 
-    *tb = ((u32)g_BestBank - 0x80180000) / 8;
+    // (its 4 words before the bank: the last is the place of the characters every stage has, the stage's own bank's)
+    ((u16*)g_BestBank)[3] = ((u16*)(0x80180000 + old * 8))[-1];
+    *tb = ((u32)(g_BestBank + 4) - 0x80180000) / 8;
 #endif
 
     switch (g_BestLd) {

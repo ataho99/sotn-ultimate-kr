@@ -140,7 +140,7 @@ def main():
                     raise SystemExit("no glyph code for %s (run gen_ko_glyph_add.py first)" % ch)
                 elif ch != " " and ord(ch) < 128 and ord(ch) not in codes and ch not in need_a:
                     need_a.append(ch)
-    for ch in "감것게굴금기까끝남낼니다대덩도동두라랑래레로록료른리말멈면몬무밋방버벨보본빠사새색서성세순스식아악안어얼역영예오왼요원위은음이일작장저전점정종줄지진집쪽청체초춤치크클터테템티파한홍화":  # v252: 1.6's new menu words (include/mod/ko_opt_txt.h)
+    for ch in "감것게굴금기까끝남낼니다대덩도동두라랑래레려로록료른리말멈면몬무밋방버벨보본빠사새색서성세순스식아악안어얼역영예오왼요원위은음이일작장저전점정종줄지진집쪽청체초춤치크클터테템티파한홍화":  # v252: 1.6's new menu words (include/mod/ko_opt_txt.h)
         if is_h(ch) and gmap[ch] not in codes and ch not in need_h:
             need_h.append(ch)
     print("new Hangul cells:", "".join(need_h), "| new ASCII cells:", "".join(need_a))

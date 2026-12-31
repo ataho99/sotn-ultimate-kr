@@ -113,6 +113,8 @@ if os.environ.get("MOD_KO") == "1" and os.path.exists("build/us/mod/kobank/banks
             KO_TAILS["st" + _n.lower()] = [(a - 0x80180000, x) for a, x in MP.blocks(_v["id"], _v["menu"], *_menu)]
             if "far" in _v:
                 KO_TAILS["st" + _n.lower()].append((int(_v["far"], 16) - 0x80180000, open("build/us/mod/kobank/song/%s_far.bin" % _n, "rb").read()))
+        if int(_v.get("common", "0"), 16) and int(_v["common"], 16) < int(_v["at"], 16):  # (the common characters)
+            KO_TAILS.setdefault("st" + _n.lower(), []).append((int(_v["common"], 16) - 0x80180000, open("build/us/mod/kobank/common.bin", "rb").read()))
 
 # Overlays whose end (BSS included) must stay below a fixed buffer: the
 # castle map / save buffers at 0x801E0000+ (CASTLE_MAP_PTR), for every stage

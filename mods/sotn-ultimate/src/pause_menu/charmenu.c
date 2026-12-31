@@ -406,10 +406,18 @@ extern u8 g_ChButtons2[];
 
 typedef struct {
     u8 n;    // rows
-    u8 f[5]; // their actions (the default button's index)
-    const char* label[5];
+    u8 f[7]; // their actions (the default button's index)
+#if !defined(MOD_CHARMENU_KO)
+    const char* label[7];
+#endif
 } PadRows;
+#if defined(MOD_CHARMENU_KO) // (its own words: g_PadKo)
+#define LABELS(...)
+#else
+#define LABELS(...) , {__VA_ARGS__}
+#endif
 
+#if !defined(MOD_CHARMENU_KO)
 static const char g_LAttack[] = _S("Attack");
 static const char g_LJump[] = _S("Jump");
 static const char g_LItemCrash[] = _S("Item crash");
@@ -420,22 +428,26 @@ static const char g_LShot[] = _S("Shot");
 static const char g_LKick[] = _S("Kick");
 static const char g_LBackdash[] = _S("Backdash");
 static const char g_LSoulFly[] = _S("Soul fly");
+static const char g_LBlade[] = _S("Blade dash");
+static const char g_LHigh[] = _S("High jump");
+#endif
 
 // MOD_PAD_CHAR order: Richter, the PSP Maria, the Saturn Maria
 static const PadRows g_PadRows[3] = {
-    // src/ric: Square whip (Up + it: the subweapon), Cross, Triangle crash
-    {3, {0, 2, 3}, {g_LAttack, g_LJump, g_LItemCrash}},
+    // src/ric, src/characters/richter/ric_moves.c RicPad: Square whip (Up + it: the subweapon), Cross, R1 crash, Triangle, L1
+    {5, {0, 2, 6, 3, 5} LABELS(g_LAttack, g_LJump, g_LItemCrash, g_LBlade, g_LHigh)},
     // src/maria: the same three, R1 / L1 dash (pl_collision.c MarSetRun)
-    {5, {0, 2, 3, 6, 5}, {g_LAttack, g_LJump, g_LCrash, g_LDashR, g_LDashL}},
+    {5, {0, 2, 3, 6, 5} LABELS(g_LAttack, g_LJump, g_LCrash, g_LDashR, g_LDashL)},
     // maria_saturn (ric_mod_maria.h): Square shot, Circle kick, Cross,
     // Triangle backdash
-    {4, {0, 1, 2, 3}, {g_LShot, g_LKick, g_LJump, g_LBackdash}},
+    {4, {0, 1, 2, 3} LABELS(g_LShot, g_LKick, g_LJump, g_LBackdash)},
 };
 #if defined(MOD_CHARMENU_KO)
-static const char* const g_PadKo[3][5] = {
-    {kc_l_attack, kc_l_jump, kc_l_itemcrash},
+static const char* const g_PadKo[4][7] = {
+    {kc_l_attack, kc_l_jump, kc_l_itemcrash, kc_l_blade, kc_l_high},
     {kc_l_attack, kc_l_jump, kc_l_crash, kc_l_dashr, kc_l_dashl},
     {kc_l_shot, kc_l_kick, kc_l_jump, kc_l_backdash},
+    {kc_l_attack, kc_l_jump, kc_l_itemcrash, kc_l_spin, kc_l_blade, kc_l_high, kc_l_sfly}, // (g_PadRowsRicUlt)
 };
 #endif
 
@@ -448,11 +460,10 @@ static const char g_AssignAll[] = "Assign the function to each button．";
 static s32 g_Perm[8] = {-1};
 
 // Richter with the Ultimate balance: his cut moves' buttons too
-// (src/characters/richter/ric_moves.c: Circle Spin Kick, L1 Soul Fly)
+// (src/characters/richter/ric_moves.c: Circle Spin Kick, R2 Soul Fly)
 static const PadRows g_PadRowsRicUlt = {
-    5,
-    {0, 2, 3, 1, 5},
-    {g_LAttack, g_LJump, g_LItemCrash, g_LKick, g_LSoulFly}};
+    7,
+    {0, 2, 6, 1, 3, 5, 4} LABELS(g_LAttack, g_LJump, g_LItemCrash, g_LKick, g_LBlade, g_LHigh, g_LSoulFly)};
 static const PadRows* Rows(void) {
     if (MOD_PAD_CHAR() == 0 && !MOD_PS1_BALANCE()) {
         return &g_PadRowsRicUlt;
@@ -499,7 +510,7 @@ static s32 PermStore(void) {
         }
         v |= (g_Perm[f] ^ f) << (f * 3);
     }
-    MOD_PAD_WORD(MOD_PAD_CHAR()) = v;
+    MOD_PAD_WORD(MOD_PAD_CHAR()) = MOD_PAD_CHAR() ? v : v | MOD_PAD_RIC_NEW;
     return 1;
 }
 
@@ -512,7 +523,7 @@ void CmBtnDraw(MenuContext* ctx) {
     for (i = 0; i < r->n; i++) {
         y = 0x30 + i * 16;
         Q8(PT(r->label[i], g_PtPad[MOD_PAD_CHAR()][i]),
-           g_PadKo[MOD_PAD_CHAR()][i], 0x98, y);
+           g_PadKo[r == &g_PadRowsRicUlt ? 3 : MOD_PAD_CHAR()][i], 0x98, y);
         b = g_Perm[r->f[i]];
         MenuDrawChar(g_ChButtons[b], 0xC0 + 0x30 + b * 12, y, ctx);
         if (b >= 4) {
@@ -1215,17 +1226,19 @@ static const char g_ICrash[] = "Item crash with its subweapon";
 // pl_collision.c (Down + Cross), pl_steps.c (Cross early in the slide);
 // crash costs: assets/ric/subweapons.yaml (each subweapon's crashid)
 #define RIC_CRASH_ROWS                                                         \
-    {g_CNone, "Dagger crash", NULL, 3, NB, K_HEART, 10},                       \
-        {g_CNone, "Axe crash", NULL, 3, NB, K_HEART, 10},                      \
-        {g_CNone, "Hydro storm", NULL, 3, NB, K_HEART, 15},                    \
-        {g_CNone, "Cross crash", NULL, 3, NB, K_HEART, 20},                    \
-        {g_CNone, "Bible crash", NULL, 3, NB, K_HEART, 15},                    \
-        {g_CNone, "Stopwatch crash", NULL, 3, NB, K_HEART, 20},                \
-        {g_CNone, "Rebound crash", NULL, 3, NB, K_HEART, 10},                  \
-        {g_CNone, "Vibhuti crash", NULL, 3, NB, K_HEART, 10},                  \
-        {g_CNone, "Agunea crash", NULL, 3, NB, K_HEART, 20},
+    {g_CNone, "Dagger crash", NULL, 6, NB, K_HEART, 10},                       \
+        {g_CNone, "Axe crash", NULL, 6, NB, K_HEART, 10},                      \
+        {g_CNone, "Hydro storm", NULL, 6, NB, K_HEART, 15},                    \
+        {g_CNone, "Cross crash", NULL, 6, NB, K_HEART, 20},                    \
+        {g_CNone, "Bible crash", NULL, 6, NB, K_HEART, 15},                    \
+        {g_CNone, "Stopwatch crash", NULL, 6, NB, K_HEART, 20},                \
+        {g_CNone, "Rebound crash", NULL, 6, NB, K_HEART, 10},                  \
+        {g_CNone, "Vibhuti crash", NULL, 6, NB, K_HEART, 10},                  \
+        {g_CNone, "Agunea crash", NULL, 6, NB, K_HEART, 20},
 // (crashes last; 2026-11-24)
 static const CmdRow g_CmdRic[] = {
+    {g_CNone, g_NBlade, "Dash forward with the whip", 3, NB, 0},
+    {g_CNone, g_NHigh, g_IHigh, 5, NB, 0},
     {g_CBlade, g_NBlade, "Dash forward with the whip", 0, NB, 0},
     {g_CHigh, g_NHigh, g_IHigh, 2, NB, 0},
     {g_CDown, g_NSlide, g_ISlide, 2, NB, 0},
@@ -1234,6 +1247,8 @@ static const CmdRow g_CmdRic[] = {
 // with the Ultimate balance: his cut moves by gledson999 too
 // (src/characters/richter/ric_moves.c), above the crashes
 static const CmdRow g_CmdRicUlt[] = {
+    {g_CNone, g_NBlade, "Dash forward with the whip", 3, NB, 0},
+    {g_CNone, g_NHigh, g_IHigh, 5, NB, 0},
     {g_CBlade, g_NBlade, "Dash forward with the whip", 0, NB, 0},
     {g_CHigh, g_NHigh, g_IHigh, 2, NB, 0},
     {g_CDown, g_NSlide, g_ISlide, 2, NB, 0},
@@ -1241,7 +1256,7 @@ static const CmdRow g_CmdRicUlt[] = {
     {g_CNone, "Spin kick", "Spinning kick (ground or air)", 1, NB, 0},
     {g_CAir, "Double jump", "Jump again in the air", 2, NB, 0},
     {g_CAirDown, "Backflip", "Flip backward in the air", 2, NB, 0},
-    {g_CAir, "Soul fly", "Fly forward in the air", 5, NB, 0},
+    {g_CAir, "Soul fly", "Fly forward in the air", 4, NB, 0},
     RIC_CRASH_ROWS};
 
 // src/maria (pl_main.c, pl_collision.c); crash costs:
@@ -1314,25 +1329,25 @@ static const CmdList* Cmds(void) {
 // the Korean names / descriptions, row for row as the lists above (NULL: an
 // item crash, its description is the general one)
 // (tools/gen_ko_cm.py checks the counts; the fourth: Richter's with the Ultimate balance)
-static const char* const g_KoCmdName[4][17] = {
-    {kc_c_blade, kc_c_high, kc_c_slide, kc_c_skick, kc_n_dagger, kc_n_axe,
+static const char* const g_KoCmdName[4][19] = {
+    {kc_c_blade, kc_c_high, kc_c_blade, kc_c_high, kc_c_slide, kc_c_skick, kc_n_dagger, kc_n_axe,
      kc_n_hydro, kc_n_cross, kc_n_bible, kc_n_stop, kc_n_rebound, kc_n_vib,
      kc_n_agunea},
     {kc_cn_dashr, kc_cn_dashl, kc_n_roll, kc_c_high, kc_c_slide, kc_n_dive, kc_n_cardinal,
      kc_n_cat, kc_n_turtle, kc_n_dragon, kc_n_doll},
     {kc_n_gknuckle, kc_n_genbu, kc_n_byakko, kc_n_seiryuu, kc_n_suzaku,
      kc_n_four, kc_n_charge, kc_n_upper, kc_n_dive, kc_c_skick, kc_cn_backdash},
-    {kc_c_blade, kc_c_high, kc_c_slide, kc_c_skick, kc_n_spin, kc_n_djump, kc_n_bflip, kc_n_sfly,
+    {kc_c_blade, kc_c_high, kc_c_blade, kc_c_high, kc_c_slide, kc_c_skick, kc_n_spin, kc_n_djump, kc_n_bflip, kc_n_sfly,
      kc_n_dagger, kc_n_axe, kc_n_hydro, kc_n_cross, kc_n_bible, kc_n_stop, kc_n_rebound, kc_n_vib,
      kc_n_agunea},
 };
-static const char* const g_KoCmdInfo[4][17] = {
-    {kc_d_blade, kc_d_high, kc_d_slide, kc_d_skick},
+static const char* const g_KoCmdInfo[4][19] = {
+    {kc_d_blade, kc_d_high, kc_d_blade, kc_d_high, kc_d_slide, kc_d_skick},
     {kc_d_dashr, kc_d_dashl, kc_d_roll, kc_d_high, kc_d_slide, kc_d_divep},
     {kc_d_gknuckle, kc_d_genbu, kc_d_byakko, kc_d_seiryuu, kc_d_suzaku,
      kc_d_four, kc_d_charge, kc_d_upper, kc_d_dive, kc_d_kickrun,
      kc_d_backdash},
-    {kc_d_blade, kc_d_high, kc_d_slide, kc_d_skick, kc_d_spin, kc_d_djump, kc_d_bflip, kc_d_sfly},
+    {kc_d_blade, kc_d_high, kc_d_blade, kc_d_high, kc_d_slide, kc_d_skick, kc_d_spin, kc_d_djump, kc_d_bflip, kc_d_sfly},
 };
 #endif
 

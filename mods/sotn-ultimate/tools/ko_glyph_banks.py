@@ -2,7 +2,9 @@
 """ko_glyph_banks.py: the 12px Hangul glyphs in banks (src/dra/66590.c KoCell): PLAY (any screen of play: item / enemy / relic names, the dialogue's
 1-byte characters, Latin and signs), MENU (the pause menu's only) and one per stage (its own dialogue, signs, shop), after the stage's file.
 Nothing is listed by hand: the codes come from the generated string headers, the menu's sources and the built overlays.
--> build/us/mod/kobank/play.bin, menu.bin, tbl.bin, stage/<BIN>.bin, banks.json. Stops when a stage's bank does not fit under 0x801E0000.
+What the title's screens (SEL) do not use of PLAY is COMMON: the same bank in every stage's file, after its menu or in its tile tables' ends; the
+4 bytes before a stage's bank give its place.
+-> build/us/mod/kobank/play.bin, common.bin, menu.bin, tbl.bin, stage/<BIN>.bin, banks.json. Stops when a stage's bank does not fit under 0x801E0000.
 --apply: puts the banks (and the song subtitles, build_ko_song.sh) into the built stage files; --check: they are there.
 orig.json keeps each stage file's own length, so that a second run does not take an earlier bank for the stage's."""
 import collections, glob, hashlib, json, os, re, struct, subprocess, sys
@@ -16,6 +18,7 @@ from ko_paths import KO_WK
 import ko_menu_pack as MP
 
 OUT = "build/us/mod/kobank"
+CMAGIC = 0x434B  # (only a mark for the eye: 66590.c KoCell reads the place after it)
 SONG_ROOM = 5632  # a song's (build_ko_song.sh)
 TOP = 0x801E0000  # the map blueprint
 HEX = re.compile(r"\\x(F[0-3])\\x([0-9A-Fa-f]{2})", re.I)
@@ -135,6 +138,27 @@ def sets(mp):
     return play, menu - play
 
 
+def title(mp, play):
+    """what of play stays in the resident pack: the screens without a stage's file (SEL: its overlay and sources, the sound mode, the card's
+    messages), the dialogue's 1-byte characters, Latin and signs"""
+    n = "SEL"
+    d = open("build/us/%s.BIN" % n, "rb").read()
+    a, room = sel_bank()
+    c = bin_codes(d[:a] + bytes(room) + d[a + room:]) | src_codes("src/st/sel/*.[ch]", "mods/sotn-ultimate/src/main_menu/*.[ch]")
+    c |= bin_codes(b"\0".join(bytes.fromhex(h) for _, h in json.load(open("src/dra/gen/us/ko_sound_arc.json"))["patches"]))
+    c |= codes(rd("src/dra/gen/us/ko_save_str.h"))
+    for b, q in script(mp):
+        if b in d:
+            c |= q
+    for l in open(KO_WK + "/P4시험/ko_promo_map.tsv", encoding="utf-8"):
+        p = l.rstrip("\n").split("\t")
+        if len(p) >= 3 and p[0] in mp:
+            c.add(mp[p[0]])
+    c |= {v for k, v in mp.items() if not "가" <= k <= "힣"} | {0xF1A0}
+    c |= {x for x in struct.unpack("<94H", open(KO_WK + "/P4시험/ko_engtab_253.bin", "rb").read()) if x}
+    return c & play
+
+
 def common(mp, play, menu):
     c = src_codes("src/st/*.h")
     c |= src_codes(*["src/dra/gen/us/%s.h" % f for f in ("equipment_mod_ko", "equipment_ko", "accessories_mod_ko", "accessories_ko", "enemydefs_mod_ko", "enemydefs_ko")])
@@ -202,9 +226,12 @@ def apply(check):
         parts = [(at, b)]
         if "far" in v:
             parts.append((int(v["far"], 16) - 0x80180000, open(OUT + "/song/%s_far.bin" % n, "rb").read()))
+        if v.get("common"):
+            c = int(v["common"], 16) - 0x80180000
+            parts += [(at - 4, struct.pack("<HH", CMAGIC, c // 8)), (c, open(OUT + "/common.bin", "rb").read())]
         if v.get("menu"):
             parts += [(a - 0x80180000, x) for a, x in MP.blocks(v["id"], v["menu"], *menu)]
-            if any(at < a < at + len(b) for a, _ in parts[1:]):
+            if any(at <= a < at + len(b) for a, _ in parts[1:]):
                 sys.exit("FAIL glyph banks: %s: the song runs into the menu's place" % n)
         if all(d[a:a + len(x)] == x for a, x in parts):
             done += 1
@@ -289,6 +316,12 @@ def main():
     play |= field
     unread()
     lines = script(mp)
+    whole = play
+    play = title(mp, play)
+    com = whole - play
+    assert 100 < len(com) < 260, len(com)
+    combin = bank(com, cells)
+    open(OUT + "/common.bin", "wb").write(combin)
     sound = b"\0".join(bytes.fromhex(h) for a, h in json.load(open("src/dra/gen/us/ko_sound_arc.json"))["patches"])
     ids = {}
     gh = rd("include/game.h")
@@ -340,6 +373,7 @@ def main():
         if n == "LIB":  # (the shop shows the items' descriptions, which are otherwise the pause menu's; the voice cast's names)
             cs |= menu - play
             cs |= src_codes("mods/sotn-ultimate/src/audio/lib_sound_test_cast.h") - play
+        cs -= com
         need[n] = cs
         e = end.get(ELF.get(n, n)) or end.get(SAME.get(n, n))
         if e is None:
@@ -348,14 +382,14 @@ def main():
         size = len(d)
         if size > 0x60000:  # (CENP.BIN: her sound banks follow the overlay at 0x60000)
             size = 0
-        place[i] = max(place.get(i, 0), (max(e, 0x80180000 + size) + 7) & ~7)
-    menu -= play
+        place[i] = max(place.get(i, 0), (max(e, 0x80180000 + size) + 4 + 7) & ~7)  # (the common bank's place: the 4 bytes before)
+    menu -= whole
     open(OUT + "/play.bin", "wb").write(bank(play, cells, True))
     open(OUT + "/menu.bin", "wb").write(bank(menu, cells))
     inv = {v: k for k, v in mp.items()}
     print("glyph banks: found in every stage's data, no text: %s" % "".join(inv.get(c, "?") for c in sorted(noise)))
     tbl = [0] * 0x4B
-    info = {"play": len(play), "menu": len(menu), "stage": {}}
+    info = {"play": len(play), "common": len(com), "menu": len(menu), "stage": {}}
     for n, cs in need.items():
         i = ids[SAME.get(n, n)]
         if i not in place:  # (an empty bank too: the menu follows it)
@@ -387,6 +421,8 @@ def main():
         if n == "SEL":
             continue
         a = at[v["id"]]
+        t = None
+        k = 0
         if a + MP.ROOM <= TOP:
             v["menu"], r = [(a, MP.ROOM)], TOP - a - MP.ROOM
         else:  # (its file is full: the ends of the save rooms' tile tables)
@@ -400,7 +436,20 @@ def main():
                     bad2.append("%s: no room for its own code" % n)
                     continue
                 v["far"], r = hex(t[2][0]), r - t[2][1]
-            known[n] = known[n][:2] + [(x - 0x80180000, z) for x, z in t[:3 if "song" in v else 2]]
+            k = 3 if "song" in v else 2
+            known[n] = known[n][:2] + [(x - 0x80180000, z) for x, z in t[:k]]
+        c = (a + MP.ROOM + 7) & ~7
+        if k == 0 and c + len(combin) <= TOP:
+            r = TOP - c - len(combin)
+        else:  # (the next end)
+            t = t or MP.tails(orig("build/us/%s.BIN" % n, known))
+            if len(t) <= k or t[k][1] < len(combin) or sum(w["id"] == v["id"] for w in info["stage"].values()) != 1:
+                bad2.append("%s: no room for the common characters: %d B, ends %s" % (n, len(combin), t))
+                continue
+            c = t[k][0]
+            assert c % 8 == 0, hex(c)
+            known[n] = known[n][:2] + [(x - 0x80180000, z) for x, z in t[:k + 1]]
+        v["common"] = hex(c)
         mtbl[v["id"]] = (v["menu"][0][0] - 0x80180000) // 8
         left.append((r, n, len(v["menu"])))
     left.sort()
@@ -413,6 +462,7 @@ def main():
     open(OUT + "/menutbl.bin", "wb").write(struct.pack("<75H", *mtbl))
     json.dump(info, open(OUT + "/banks.json", "w"), indent=1)
     json.dump(known, open(OUT + "/orig.json", "w"), indent=1)
+    print("glyph banks: common %d codes %d B" % (len(com), len(combin)))
     print("glyph banks: play %d codes %d B, menu %d codes %d B, %d stage banks (largest %s)" % (
         len(play), os.path.getsize(OUT + "/play.bin"), len(menu), os.path.getsize(OUT + "/menu.bin"), len(info["stage"]),
         max(((v["bytes"], k) for k, v in info["stage"].items()), default=None)))
